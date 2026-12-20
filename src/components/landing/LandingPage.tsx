@@ -2,26 +2,45 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, Send } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  ClipboardCheck,
+  Clock,
+  Copy,
+  GitMerge,
+  Layers,
+  LayoutGrid,
+  Send,
+  Sparkles,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
 import {
   ThemePillToggle,
   useShiftDeskTheme,
 } from "@/components/ThemeControl";
+import {
+  DiscordIcon,
+  GmailIcon,
+  HeroPolaroidVisual,
+  ShopifyIcon,
+} from "./PlatformIcons";
+import { SystemDiagram, type SystemDiagramId } from "./SystemDiagrams";
 
-type CapabilityId = "stitch" | "reply" | "handoff";
 type ProofTabId = "router" | "comparison";
 type MacroId = "restock" | "status" | "proof";
 
 interface CapabilityItem {
-  id: CapabilityId;
+  id: SystemDiagramId;
   index: string;
   name: string;
-  category: string;
+  tagline: string;
   impact: string;
   metric: string;
-  visualTitle: string;
-  visualLines: { label: string; value: string; accent: string }[];
-  visualFooter: string;
+  icon: LucideIcon;
 }
 
 const CAPABILITIES: CapabilityItem[] = [
@@ -29,85 +48,31 @@ const CAPABILITIES: CapabilityItem[] = [
     id: "stitch",
     index: "01",
     name: "Cross-channel stitching",
-    category: "Identity & orders",
+    tagline: "4 platforms, 1 thread",
     impact:
-      "Detects order numbers like #4821 across Discord, Gmail, Shopify Chat, and eBay, merging every follow-up into one active ticket.",
-    metric: "1 stitched thread replaces 4 open tabs",
-    visualTitle: "Order #4821 merged timeline",
-    visualLines: [
-      {
-        label: "Discord #ticket-904",
-        value: "Handle confirmed: @alex_plays99",
-        accent: "#C6F432",
-      },
-      {
-        label: "Gmail support thread",
-        value: "Receipt matched ($64.00 paid)",
-        accent: "#FFE103",
-      },
-      {
-        label: "Shopify live chat",
-        value: "Linked to Chroma Vault Bundle",
-        accent: "#18C8E6",
-      },
-    ],
-    visualFooter: "Idempotent ingest via external_message_id",
+      "Auto-merges Discord, Gmail, Shopify, and eBay messages for the same order into one timeline.",
+    metric: "1 thread replaces 4 tabs",
+    icon: GitMerge,
   },
   {
     id: "reply",
     index: "02",
     name: "One reply, any platform",
-    category: "AI drafts & /macros",
+    tagline: "AI drafts & /macros",
     impact:
-      "Drafts fact-grounded replies from live fulfillment state and formats /restock, /status, and /proof natively for the buyer's channel.",
-    metric: "First-response SLA cut from 14m to 02:14",
-    visualTitle: "Grounded co-pilot & slash macros",
-    visualLines: [
-      {
-        label: "Command /restock",
-        value: "Injects {{order_number}} + {{handle}} + {{eta}}",
-        accent: "#FFE103",
-      },
-      {
-        label: "Verified order state",
-        value: "Paid · Priority restock (~5 mins)",
-        accent: "#C6F432",
-      },
-      {
-        label: "Outbound routing",
-        value: "Replies back to active buyer channel",
-        accent: "#18C8E6",
-      },
-    ],
-    visualFooter: "Keyboard shortcuts: J/K queue, R reply, Shift+A draft",
+      "Drafts grounded replies from live order data and sends natively back to each buyer.",
+    metric: "02:14 avg first reply",
+    icon: Sparkles,
   },
   {
     id: "handoff",
     index: "03",
     name: "Clean shift handoffs",
-    category: "Ops & security",
+    tagline: "1-click team briefs",
     impact:
-      "Generates Discord #ops-handoff shift briefings in one click so incoming operators pick up open escalations without reading 40 threads.",
-    metric: "HMAC-verified webhooks & Supabase RLS isolation",
-    visualTitle: "Shift handoff brief (#ops-handoff)",
-    visualLines: [
-      {
-        label: "Open escalations",
-        value: "4 active · 1 priority restock · 19 resolved",
-        accent: "#C6F432",
-      },
-      {
-        label: "Webhook guard",
-        value: "Shopify SHA-256 HMAC timingSafeEqual",
-        accent: "#18C8E6",
-      },
-      {
-        label: "Tenant isolation",
-        value: "Postgres Row Level Security per workspace",
-        accent: "#FFE103",
-      },
-    ],
-    visualFooter: "2-way discord.py bridge included in bot/discord_bridge.py",
+      "Posts a one-click shift brief to #ops-handoff so the next operator starts with full context.",
+    metric: "1-click #ops-handoff brief",
+    icon: ClipboardCheck,
   },
 ];
 
@@ -115,8 +80,7 @@ const MACRO_PROOFS: Record<
   MacroId,
   {
     command: string;
-    summary: string;
-    sourceDraft: string;
+    replyBubble: string;
     discordOut: string;
     gmailOut: string;
     shopifyOut: string;
@@ -124,41 +88,49 @@ const MACRO_PROOFS: Record<
 > = {
   restock: {
     command: "/restock",
-    summary: "Priority restock ETA for Order #4821",
-    sourceDraft:
-      "Hey {{customer_name}}, payment on {{order_number}} is verified and {{handle}} is next in our priority restock queue ({{eta}}).",
-    discordOut:
-      "Hey @alex_plays99, payment on #4821 is verified and you are next in priority restock (~5m). I will ping #ticket-904 as soon as your runner joins.",
-    gmailOut:
-      "Subject: Update on Order #4821. Hi Alex, payment on #4821 ($64.00) is verified and @alex_plays99 is next in priority restock (~5 mins).",
-    shopifyOut:
-      "Hi Alex, order #4821 is paid and @alex_plays99 is locked in for the next supplier drop (~5 mins). Stay in chat for your link.",
+    replyBubble:
+      "Hi Alex, Order #4821 is paid and @alex_plays99 is next in priority restock (~5 mins).",
+    discordOut: "@alex_plays99 #4821 paid, next in priority restock (~5m).",
+    gmailOut: "Subject: Order #4821 paid, ~5m priority restock ETA.",
+    shopifyOut: "#4821 verified, runner queued for next drop (~5m).",
   },
   status: {
     command: "/status",
-    summary: "Live fulfillment stage update",
-    sourceDraft:
-      "Order {{order_number}} ({{item_summary}}) is currently {{fulfillment_status}} for {{handle}}.",
-    discordOut:
-      "Order #4821 (Chroma Vault Bundle) is currently in Priority Restock for @alex_plays99. Queue spot locked.",
-    gmailOut:
-      "Subject: Order #4821 status. Hi Alex, your Chroma Vault Bundle is currently in Priority Restock for @alex_plays99.",
-    shopifyOut:
-      "Quick update on #4821: Chroma Vault Bundle is in Priority Restock for @alex_plays99 (~5m ETA).",
+    replyBubble:
+      "Hi Alex, your Chroma Vault Bundle (#4821) is in Priority Restock for @alex_plays99.",
+    discordOut: "#4821 Chroma Vault Bundle is in Priority Restock.",
+    gmailOut: "Subject: Order #4821 status, Priority Restock active.",
+    shopifyOut: "#4821 Chroma Vault Bundle queued (~5m ETA).",
   },
   proof: {
     command: "/proof",
-    summary: "Timestamped trade delivery confirmation",
-    sourceDraft:
-      "Order {{order_number}} was completed for {{handle}} at 9:42 PM ET (Proof #TR-9942). Confirm you are logged into that account.",
-    discordOut:
-      "Trade ledger confirms #4821 was delivered to @alex_plays99 at 9:42 PM ET (Proof #TR-9942). Please check that exact account.",
-    gmailOut:
-      "Subject: Delivery proof for #4821. Hi Alex, our trade log confirms delivery to @alex_plays99 at 9:42 PM ET (Proof #TR-9942).",
-    shopifyOut:
-      "Our delivery log shows #4821 completed for @alex_plays99 at 9:42 PM ET (Proof #TR-9942). Reply here if you need the screenshot.",
+    replyBubble:
+      "Hi Alex, Order #4821 was delivered to @alex_plays99 at 9:42 PM ET (Proof #TR-9942).",
+    discordOut: "#4821 delivered to @alex_plays99 (Proof #TR-9942).",
+    gmailOut: "Subject: Delivery proof for #4821 (#TR-9942, 9:42 PM).",
+    shopifyOut: "#4821 delivered at 9:42 PM ET (Proof #TR-9942).",
   },
 };
+
+interface ComparisonMetric {
+  metric: string;
+  label: string;
+  icon: LucideIcon;
+}
+
+const BEFORE_METRICS: ComparisonMetric[] = [
+  { metric: "4 tabs", label: "Disconnected platforms", icon: LayoutGrid },
+  { metric: "14m 20s", label: "Avg first reply", icon: Clock },
+  { metric: "Manual", label: "Copy-paste order lookup", icon: Copy },
+  { metric: "Blind", label: "Missed shift handoffs", icon: AlertTriangle },
+];
+
+const AFTER_METRICS: ComparisonMetric[] = [
+  { metric: "1 inbox", label: "Auto-stitched by #4821", icon: GitMerge },
+  { metric: "02:14", label: "Avg first reply", icon: Zap },
+  { metric: "1-click", label: "Grounded AI & /macros", icon: Sparkles },
+  { metric: "Auto", label: "#ops-handoff brief", icon: ClipboardCheck },
+];
 
 function formatClock(date: Date, timeZone: string): string {
   return new Intl.DateTimeFormat("en-US", {
@@ -172,7 +144,7 @@ function formatClock(date: Date, timeZone: string): string {
 export function LandingPage() {
   const { theme, setExplicitTheme } = useShiftDeskTheme();
   const [activeNav, setActiveNav] = useState<string>("overview");
-  const [activeCapId, setActiveCapId] = useState<CapabilityId>("stitch");
+  const [activeCapId, setActiveCapId] = useState<SystemDiagramId>("stitch");
   const [proofTab, setProofTab] = useState<ProofTabId>("router");
   const [macroId, setMacroId] = useState<MacroId>("restock");
   const [dispatchedMacro, setDispatchedMacro] = useState<MacroId | null>(null);
@@ -220,11 +192,46 @@ export function LandingPage() {
   const activeMacro = MACRO_PROOFS[macroId];
   const isDispatched = dispatchedMacro === macroId;
 
-  const navLinks = [
-    { id: "overview", label: "Overview" },
-    { id: "work", label: "Selected systems", count: "03" },
-    { id: "visibility", label: "Live proof" },
-    { id: "contact", label: "Launch desk" },
+  const navLinks: {
+    id: string;
+    label: string;
+    icon: LucideIcon;
+    count?: string;
+  }[] = [
+    { id: "overview", label: "Overview", icon: LayoutGrid },
+    { id: "work", label: "How it works", icon: Layers, count: "03" },
+    { id: "visibility", label: "Live proof", icon: Send },
+    { id: "contact", label: "Launch desk", icon: ArrowUpRight },
+  ];
+
+  const platformOutputs = [
+    {
+      id: "discord",
+      name: "Discord",
+      channel: "#ticket-904",
+      text: activeMacro.discordOut,
+      badgeBg: "bg-[#FFE103]",
+      nameColor: "text-[#18C8E6]",
+      Icon: DiscordIcon,
+    },
+    {
+      id: "gmail",
+      name: "Gmail",
+      channel: "Buyer thread",
+      text: activeMacro.gmailOut,
+      badgeBg: "bg-[#18C8E6]",
+      nameColor: "text-[#FFE103]",
+      Icon: GmailIcon,
+    },
+    {
+      id: "shopify",
+      name: "Shopify",
+      channel: "Live chat",
+      text: activeMacro.shopifyOut,
+      badgeBg: "bg-[#C6F432]",
+      nameColor: "text-[#C6F432]",
+      Icon: ShopifyIcon,
+    },
   ];
 
   return (
@@ -246,12 +253,10 @@ export function LandingPage() {
             </p>
           </div>
 
-          <nav
-            aria-label="Section anchors"
-            className="neo-rail-nav"
-          >
+          <nav aria-label="Section anchors" className="neo-rail-nav">
             {navLinks.map((item) => {
               const isActive = activeNav === item.id;
+              const NavIcon = item.icon;
               return (
                 <a
                   key={item.id}
@@ -260,9 +265,15 @@ export function LandingPage() {
                   onClick={() => setActiveNav(item.id)}
                   className="neo-rail-link"
                 >
-                  <span>{item.label}</span>
+                  <span className="inline-flex min-w-0 items-center gap-2.5">
+                    <NavIcon
+                      className="h-4 w-4 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{item.label}</span>
+                  </span>
                   {item.count && (
-                    <span className="tabular text-[0.875rem] font-bold opacity-80">
+                    <span className="tabular shrink-0 text-[0.875rem] font-bold opacity-80">
                       {item.count}
                     </span>
                   )}
@@ -273,17 +284,23 @@ export function LandingPage() {
         </div>
 
         <div className="neo-rail-bottom space-y-4">
-          <div className="grid grid-cols-2 gap-3 text-[0.875rem]">
-            <div>
-              <div className="text-[var(--ink-secondary)]">Manila PH</div>
-              <div className="tabular font-bold text-[var(--ink-primary)]">
-                {clocks.ph}
+          <div className="flex items-start gap-2.5 text-[0.875rem]">
+            <Clock
+              className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ink-secondary)]"
+              aria-hidden="true"
+            />
+            <div className="grid flex-1 grid-cols-2 gap-3">
+              <div>
+                <div className="text-[var(--ink-secondary)]">Manila PH</div>
+                <div className="tabular font-bold text-[var(--ink-primary)]">
+                  {clocks.ph}
+                </div>
               </div>
-            </div>
-            <div>
-              <div className="text-[var(--ink-secondary)]">US Eastern</div>
-              <div className="tabular font-bold text-[var(--ink-primary)]">
-                {clocks.et}
+              <div>
+                <div className="text-[var(--ink-secondary)]">US Eastern</div>
+                <div className="tabular font-bold text-[var(--ink-primary)]">
+                  {clocks.et}
+                </div>
               </div>
             </div>
           </div>
@@ -293,7 +310,7 @@ export function LandingPage() {
             className="btn-vermilion w-full px-4 py-2.5 text-[0.875rem]"
           >
             <span>Open live desk</span>
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
 
           <ThemePillToggle theme={theme} onSelect={setExplicitTheme} />
@@ -311,10 +328,9 @@ export function LandingPage() {
               <h1 className="font-display text-[clamp(2.5rem,5.2vw,4.3rem)] font-extrabold leading-[1.02] tracking-[-0.04em] text-[var(--ink-primary)]">
                 Reply to every platform from one fast desk.
               </h1>
-              <p className="mt-5 max-w-[56ch] text-[1rem] leading-[1.6] text-[var(--ink-secondary)]">
-                Unify Discord tickets, Gmail threads, Shopify Chat, and eBay
-                messages into one chronological inbox with grounded AI replies
-                and one-click shift handoffs.
+              <p className="mt-5 max-w-[48ch] text-[1rem] leading-[1.6] text-[var(--ink-secondary)]">
+                Unify Discord, Gmail, Shopify, and eBay tickets with AI replies
+                and clean handoffs.
               </p>
               <div className="mt-7">
                 <Link
@@ -322,30 +338,14 @@ export function LandingPage() {
                   className="btn-vermilion px-6 py-3.5 text-[1rem]"
                 >
                   <span>Launch live desk</span>
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </div>
             </div>
 
             {/* Tilted Polaroid Snapshot Card (210px, rotate 3deg, Vermilion shadow) */}
             <figure className="neo-polaroid m-0">
-              <div className="border-2 border-[#16130F] bg-[#0D0E12] p-3 text-[#F5EFE6]">
-                <div className="flex items-center justify-between border-b border-[#2B2E3B] pb-2 text-[0.875rem] font-bold tabular">
-                  <span>#4821</span>
-                  <span className="text-[#C6F432]">02:14</span>
-                </div>
-                <div className="mt-2.5 space-y-2 text-[0.875rem]">
-                  <div className="bg-[#FFE103] px-2 py-1 font-bold text-[#16130F]">
-                    Discord #904
-                  </div>
-                  <div className="bg-[#18C8E6] px-2 py-1 font-bold text-[#16130F]">
-                    Gmail Thread
-                  </div>
-                  <div className="bg-[#C6F432] px-2 py-1 font-bold text-[#16130F]">
-                    Shopify Chat
-                  </div>
-                </div>
-              </div>
+              <HeroPolaroidVisual />
               <figcaption className="mt-2.5 text-[0.875rem] font-bold leading-tight text-[#16130F]">
                 Manila PH · US Eastern
               </figcaption>
@@ -355,61 +355,30 @@ export function LandingPage() {
 
         {/* 2. INTERACTIVE CAPABILITIES DECK (#work) */}
         <section id="work" className="neo-band">
-          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
             <h2 className="font-display text-[clamp(1.75rem,3vw,2.5rem)] font-extrabold leading-[1.1] tracking-[-0.035em] text-[var(--ink-primary)]">
-              Selected systems
+              How it works
             </h2>
-            <p className="text-[0.875rem] font-medium text-[var(--ink-secondary)]">
-              Select a workflow to inspect how ShiftDesk handles rush traffic.
-            </p>
+            <span className="tabular text-[0.875rem] font-bold text-[var(--ink-secondary)]">
+              {activeCap.index} / 03
+            </span>
           </div>
 
           <div className="neo-deck-grid">
             {/* Left: Featured Card with Cobalt Hard Offset Shadow */}
-            <article className="neo-featured-card p-6 sm:p-7">
+            <article className="neo-featured-card p-6">
               <div>
-                {/* Neo-Pop Obsidian Visual Block */}
-                <div className="border-2 border-[#16130F] bg-[#0D0E12] p-5 text-[#F5EFE6]">
-                  <div className="flex items-center justify-between gap-3 border-b border-[#262936] pb-3">
-                    <span className="font-display text-[1rem] font-bold tracking-[-0.02em] text-[#FFFFFF]">
-                      {activeCap.visualTitle}
-                    </span>
-                    <span className="tabular text-[0.875rem] font-bold text-[#FFE103]">
-                      {activeCap.index} / 03
-                    </span>
-                  </div>
+                <SystemDiagram id={activeCap.id} />
 
-                  <div className="mt-4 space-y-2.5">
-                    {activeCap.visualLines.map((line) => (
-                      <div
-                        key={line.label}
-                        className="flex flex-wrap items-center justify-between gap-2 border border-[#262936] bg-[#161821] px-3.5 py-2.5 text-[0.875rem]"
-                      >
-                        <span
-                          className="font-bold"
-                          style={{ color: line.accent }}
-                        >
-                          {line.label}
-                        </span>
-                        <span className="text-[#E5DFD5]">{line.value}</span>
-                      </div>
-                    ))}
-                  </div>
-
-                  <p className="mt-3.5 text-[0.875rem] text-[#B6ACA0]">
-                    {activeCap.visualFooter}
-                  </p>
-                </div>
-
-                <h3 className="font-display mt-6 text-[clamp(1.75rem,3vw,2.5rem)] font-extrabold leading-[1.1] tracking-[-0.03em] text-[var(--ink-primary)]">
+                <h3 className="font-display mt-5 text-[clamp(1.5rem,2.6vw,2.1rem)] font-extrabold leading-[1.1] tracking-[-0.03em] text-[var(--ink-primary)]">
                   {activeCap.name}
                 </h3>
-                <p className="mt-3 text-[1rem] leading-[1.6] text-[var(--ink-secondary)]">
+                <p className="mt-2.5 text-[1rem] leading-[1.55] text-[var(--ink-secondary)]">
                   {activeCap.impact}
                 </p>
               </div>
 
-              <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-hairline)] pt-4">
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-hairline)] pt-4">
                 <span className="tabular text-[0.875rem] font-bold text-[var(--ink-primary)]">
                   {activeCap.metric}
                 </span>
@@ -417,41 +386,55 @@ export function LandingPage() {
                   href="/desk"
                   className="inline-flex items-center gap-1.5 text-[0.875rem] font-bold text-[#D7552C] no-underline hover:underline"
                 >
-                  <span>Inspect in live desk</span>
-                  <ArrowRight className="h-4 w-4" />
+                  <span>Open in live desk</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </div>
             </article>
 
             {/* Right: 3 Clickable Selector Rows */}
-            <div className="flex flex-col justify-between gap-3.5">
+            <div className="flex flex-col gap-3.5">
               {CAPABILITIES.map((item) => {
                 const isActive = item.id === activeCap.id;
+                const RowIcon = item.icon;
                 return (
                   <button
                     key={item.id}
                     type="button"
                     data-active={isActive ? "true" : "false"}
                     onClick={() => setActiveCapId(item.id)}
-                    className="neo-selector-row flex flex-1 flex-col justify-between"
+                    className="neo-selector-row"
                   >
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="font-display text-[1.125rem] font-extrabold tracking-[-0.025em]">
-                        {item.name}
-                      </span>
-                      <span className="tabular text-[0.875rem] font-bold">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-start gap-3">
+                        <span
+                          className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center border-[1.5px] ${
+                            isActive
+                              ? "border-[#16130F] bg-[#FFFFFF] text-[#16130F]"
+                              : "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
+                          }`}
+                        >
+                          <RowIcon className="h-4 w-4" aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="font-display text-[1.0625rem] font-extrabold leading-snug tracking-[-0.025em]">
+                            {item.name}
+                          </div>
+                          <div
+                            className={`mt-1 text-[0.875rem] leading-[1.35] ${
+                              isActive
+                                ? "text-[#16130F]"
+                                : "text-[var(--ink-secondary)]"
+                            }`}
+                          >
+                            {item.tagline}
+                          </div>
+                        </div>
+                      </div>
+                      <span className="tabular shrink-0 text-[0.875rem] font-bold">
                         {item.index}
                       </span>
                     </div>
-                    <p
-                      className={`mt-2 text-[0.875rem] leading-[1.5] ${
-                        isActive
-                          ? "text-[#16130F]"
-                          : "text-[var(--ink-secondary)]"
-                      }`}
-                    >
-                      {item.category} · {item.metric}
-                    </p>
                   </button>
                 );
               })}
@@ -465,10 +448,9 @@ export function LandingPage() {
             <h2 className="font-display text-[clamp(1.75rem,3vw,2.5rem)] font-extrabold leading-[1.1] tracking-[-0.035em] text-[var(--ink-primary)]">
               Live reply proof
             </h2>
-            <p className="text-[0.875rem] font-medium text-[var(--ink-secondary)]">
-              Compare centralized multi-platform dispatch against disconnected
-              support tabs.
-            </p>
+            <span className="tabular text-[0.875rem] font-bold text-[var(--ink-secondary)]">
+              Order #4821 · @alex_plays99
+            </span>
           </div>
 
           <div className="neo-obsidian-stage p-5 sm:p-7">
@@ -477,14 +459,14 @@ export function LandingPage() {
               <div
                 role="tablist"
                 aria-label="Live proof view"
-                className="inline-flex flex-wrap gap-2 bg-[#161821] p-1.5 border border-[#2B2E3B]"
+                className="inline-flex flex-wrap gap-2 border border-[#2B2E3B] bg-[#161821] p-1.5"
               >
                 <button
                   type="button"
                   role="tab"
                   aria-selected={proofTab === "router"}
                   onClick={() => setProofTab("router")}
-                  className={`px-4 py-2 text-[0.875rem] font-bold transition-colors cursor-pointer ${
+                  className={`cursor-pointer px-4 py-2 text-[0.875rem] font-bold transition-colors ${
                     proofTab === "router"
                       ? "bg-[#C6F432] text-[#0D0E12]"
                       : "text-[#B6ACA0] hover:text-[#FFFFFF]"
@@ -497,19 +479,15 @@ export function LandingPage() {
                   role="tab"
                   aria-selected={proofTab === "comparison"}
                   onClick={() => setProofTab("comparison")}
-                  className={`px-4 py-2 text-[0.875rem] font-bold transition-colors cursor-pointer ${
+                  className={`cursor-pointer px-4 py-2 text-[0.875rem] font-bold transition-colors ${
                     proofTab === "comparison"
                       ? "bg-[#C6F432] text-[#0D0E12]"
                       : "text-[#B6ACA0] hover:text-[#FFFFFF]"
                   }`}
                 >
-                  Before vs. after rush
+                  Before vs. after
                 </button>
               </div>
-
-              <span className="tabular text-[0.875rem] font-medium text-[#B6ACA0]">
-                Order #4821 · @alex_plays99
-              </span>
             </div>
 
             {proofTab === "router" ? (
@@ -551,12 +529,8 @@ export function LandingPage() {
                       )}
                     </div>
 
-                    <p className="mt-4 text-[0.875rem] text-[#B6ACA0]">
-                      {activeMacro.summary}
-                    </p>
-
-                    <div className="mt-3 border border-[#2D3244] bg-[#0D0E12] p-4 text-[1rem] leading-[1.55] text-[#F5EFE6]">
-                      {activeMacro.sourceDraft}
+                    <div className="mt-4 border border-[#2D3244] bg-[#0D0E12] p-4 text-[1rem] leading-[1.55] text-[#F5EFE6]">
+                      {activeMacro.replyBubble}
                     </div>
                   </div>
 
@@ -566,15 +540,15 @@ export function LandingPage() {
                       onClick={() => setDispatchedMacro(macroId)}
                       className="btn-vermilion px-4 py-2.5 text-[0.875rem]"
                     >
-                      <Send className="h-4 w-4" />
+                      <Send className="h-4 w-4" aria-hidden="true" />
                       <span>
                         {isDispatched
-                          ? "Routed to all 3 channels"
+                          ? "Routed to 3 channels"
                           : "Route reply now"}
                       </span>
                     </button>
                     <span className="tabular text-[0.875rem] font-bold text-[#FFE103]">
-                      {isDispatched ? "SLA met in 02:14" : "Ready to dispatch"}
+                      {isDispatched ? "SLA met in 02:14" : "Ready to send"}
                     </span>
                   </div>
                 </div>
@@ -586,61 +560,45 @@ export function LandingPage() {
                       Native platform outputs
                     </span>
                     <span className="tabular text-[0.875rem] font-bold text-[#C6F432]">
-                      {isDispatched ? "Delivered (3/3)" : "Live preview"}
+                      {isDispatched ? "Sent (3/3)" : "Live preview"}
                     </span>
                   </div>
 
                   <div className="mt-4 space-y-3">
-                    <div className="border border-[#2D3244] bg-[#0D0E12] p-3.5">
-                      <div className="flex items-center justify-between text-[0.875rem] font-bold">
-                        <span className="text-[#18C8E6]">
-                          Discord · #ticket-904
-                        </span>
-                        {isDispatched && (
-                          <span className="inline-flex items-center gap-1 text-[#C6F432]">
-                            <Check className="h-3.5 w-3.5" />
-                            Sent
+                    {platformOutputs.map((platform) => {
+                      const PlatformIcon = platform.Icon;
+                      return (
+                        <div
+                          key={platform.id}
+                          className="flex items-start gap-3 border border-[#2D3244] bg-[#0D0E12] px-3.5 py-3"
+                        >
+                          <span
+                            className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center border border-[#16130F] text-[#16130F] ${platform.badgeBg}`}
+                          >
+                            <PlatformIcon className="h-4 w-4" />
                           </span>
-                        )}
-                      </div>
-                      <p className="mt-1.5 text-[0.875rem] leading-[1.55] text-[#E5DFD5]">
-                        {activeMacro.discordOut}
-                      </p>
-                    </div>
-
-                    <div className="border border-[#2D3244] bg-[#0D0E12] p-3.5">
-                      <div className="flex items-center justify-between text-[0.875rem] font-bold">
-                        <span className="text-[#FFE103]">
-                          Gmail · Buyer thread
-                        </span>
-                        {isDispatched && (
-                          <span className="inline-flex items-center gap-1 text-[#C6F432]">
-                            <Check className="h-3.5 w-3.5" />
-                            Sent
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-1.5 text-[0.875rem] leading-[1.55] text-[#E5DFD5]">
-                        {activeMacro.gmailOut}
-                      </p>
-                    </div>
-
-                    <div className="border border-[#2D3244] bg-[#0D0E12] p-3.5">
-                      <div className="flex items-center justify-between text-[0.875rem] font-bold">
-                        <span className="text-[#C6F432]">
-                          Shopify Chat · Live inbox
-                        </span>
-                        {isDispatched && (
-                          <span className="inline-flex items-center gap-1 text-[#C6F432]">
-                            <Check className="h-3.5 w-3.5" />
-                            Sent
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-1.5 text-[0.875rem] leading-[1.55] text-[#E5DFD5]">
-                        {activeMacro.shopifyOut}
-                      </p>
-                    </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2 text-[0.875rem] font-bold">
+                              <span className={platform.nameColor}>
+                                {platform.name} · {platform.channel}
+                              </span>
+                              {isDispatched && (
+                                <span className="inline-flex shrink-0 items-center gap-1 text-[#C6F432]">
+                                  <Check
+                                    className="h-3.5 w-3.5"
+                                    aria-hidden="true"
+                                  />
+                                  Sent
+                                </span>
+                              )}
+                            </div>
+                            <p className="mt-1 text-[0.875rem] leading-[1.45] text-[#E5DFD5]">
+                              {platform.text}
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
@@ -652,24 +610,34 @@ export function LandingPage() {
                     <span className="font-display text-[1rem] font-extrabold text-[#FFE103]">
                       Before ShiftDesk
                     </span>
-                    <span className="tabular text-[0.875rem] font-bold text-[#FFE103]">
-                      14m 20s avg reply
+                    <span className="text-[0.875rem] font-bold text-[#B6ACA0]">
+                      Fragmented
                     </span>
                   </div>
-                  <ul className="mt-4 space-y-3 text-[1rem] leading-[1.55] text-[#E5DFD5]">
-                    <li className="border border-[#2D3244] bg-[#0D0E12] p-3.5">
-                      Buyers message Discord, Gmail, and Shopify separately for
-                      the same order, forcing operators to answer twice.
-                    </li>
-                    <li className="border border-[#2D3244] bg-[#0D0E12] p-3.5">
-                      Manual copy-pasting of order numbers, Roblox handles, and
-                      stock status slows down peak US rush hours.
-                    </li>
-                    <li className="border border-[#2D3244] bg-[#0D0E12] p-3.5">
-                      Incoming night shift starts blind without an organized
-                      list of restock blockers or open disputes.
-                    </li>
-                  </ul>
+                  <div className="mt-4 space-y-2.5">
+                    {BEFORE_METRICS.map((row) => {
+                      const MetricIcon = row.icon;
+                      return (
+                        <div
+                          key={row.label}
+                          className="flex items-center justify-between gap-3 border border-[#2D3244] bg-[#0D0E12] px-3.5 py-3"
+                        >
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <MetricIcon
+                              className="h-4 w-4 shrink-0 text-[#FFE103]"
+                              aria-hidden="true"
+                            />
+                            <span className="text-[0.875rem] text-[#E5DFD5]">
+                              {row.label}
+                            </span>
+                          </div>
+                          <span className="font-display tabular shrink-0 text-[1.125rem] font-extrabold text-[#FFE103]">
+                            {row.metric}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 {/* Right Card (#C6F432 Electric Volt): After ShiftDesk */}
@@ -678,24 +646,34 @@ export function LandingPage() {
                     <span className="font-display text-[1rem] font-extrabold text-[#C6F432]">
                       After ShiftDesk
                     </span>
-                    <span className="tabular text-[0.875rem] font-bold text-[#C6F432]">
-                      02:14 avg reply
+                    <span className="text-[0.875rem] font-bold text-[#C6F432]">
+                      Unified
                     </span>
                   </div>
-                  <ul className="mt-4 space-y-3 text-[1rem] leading-[1.55] text-[#E5DFD5]">
-                    <li className="border border-[#2D3244] bg-[#0D0E12] p-3.5">
-                      Order #4821 stitches Discord #ticket-904, Gmail, and
-                      Shopify Chat into a single chronological conversation.
-                    </li>
-                    <li className="border border-[#2D3244] bg-[#0D0E12] p-3.5">
-                      Shift+A drafts a fact-grounded reply citing exact paid
-                      status, handle @alex_plays99, and live restock ETA.
-                    </li>
-                    <li className="border border-[#2D3244] bg-[#0D0E12] p-3.5">
-                      One click posts a clean Markdown shift handoff report to
-                      #ops-handoff for the next timezone operator.
-                    </li>
-                  </ul>
+                  <div className="mt-4 space-y-2.5">
+                    {AFTER_METRICS.map((row) => {
+                      const MetricIcon = row.icon;
+                      return (
+                        <div
+                          key={row.label}
+                          className="flex items-center justify-between gap-3 border border-[#2D3244] bg-[#0D0E12] px-3.5 py-3"
+                        >
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <MetricIcon
+                              className="h-4 w-4 shrink-0 text-[#C6F432]"
+                              aria-hidden="true"
+                            />
+                            <span className="text-[0.875rem] text-[#E5DFD5]">
+                              {row.label}
+                            </span>
+                          </div>
+                          <span className="font-display tabular shrink-0 text-[1.125rem] font-extrabold text-[#C6F432]">
+                            {row.metric}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             )}
@@ -705,13 +683,13 @@ export function LandingPage() {
         {/* 4. COLOR-BLOCKED SUN YELLOW CTA BAND (#contact) */}
         <section id="contact" className="neo-cta-band">
           <div className="neo-cta-card flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
-            <div className="max-w-[54ch]">
+            <div className="max-w-[46ch]">
               <h2 className="font-display text-[clamp(1.75rem,3vw,2.5rem)] font-extrabold leading-[1.1] tracking-[-0.035em] text-[#16130F]">
                 Run your next rush hour from one desk.
               </h2>
-              <p className="mt-2.5 text-[1rem] leading-[1.6] text-[#524A40]">
-                Open the live 3-pane cockpit with simulated Discord, Gmail, and
-                Shopify tickets directly in your browser.
+              <p className="mt-2.5 text-[1rem] leading-[1.55] text-[#524A40]">
+                Try the live 3-pane inbox with Discord, Gmail, and Shopify
+                tickets.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-4">
@@ -720,7 +698,7 @@ export function LandingPage() {
                 className="btn-vermilion px-6 py-3.5 text-[1rem]"
               >
                 <span>Open live desk</span>
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Link
                 href="/desk?sim=1"
@@ -741,14 +719,14 @@ export function LandingPage() {
           </div>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#242429] pt-4 text-[0.875rem] text-[#B6ACA0]">
             <span>
-              Next.js, TypeScript, Supabase RLS, and discord.py for unified
-              multi-platform support.
+              Unified support for Discord, Gmail, Shopify, and eBay.
             </span>
             <Link
               href="/desk"
-              className="font-bold text-[#FFE103] no-underline hover:underline"
+              className="inline-flex items-center gap-1 font-bold text-[#FFE103] no-underline hover:underline"
             >
-              Open live sandbox →
+              <span>Open live sandbox</span>
+              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
         </footer>
