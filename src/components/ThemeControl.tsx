@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
+import { ShiftDeskEmblem } from "./ShiftDeskLogo";
 
 const THEME_KEY = "shiftdesk_theme_v4";
 
@@ -117,13 +118,5 @@ export function ThemeToggleButton({
 }
 
 export function ShiftDeskLogoMark({ size = 28 }: { size?: number }) {
-  return (
-    <span
-      style={{ width: size, height: size }}
-      className="font-display inline-flex shrink-0 items-center justify-center border-2 border-[#16130F] bg-[#D7552C] text-[14px] font-extrabold text-white shadow-[2px_2px_0_#16130F]"
-      aria-hidden="true"
-    >
-      S
-    </span>
-  );
+  return <ShiftDeskEmblem size={size} />;
 }

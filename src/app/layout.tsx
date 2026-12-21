@@ -5,6 +5,9 @@ export const metadata: Metadata = {
   title: "ShiftDesk | Unified Multi-Platform Support Desk",
   description:
     "Reply to Discord tickets, Gmail threads, Shopify Chat, and eBay messages from one fast desk with grounded AI drafts and clean shift handoffs.",
+  icons: {
+    icon: "/shiftdesk-icon.svg",
+  },
 };
 
 export default function RootLayout({

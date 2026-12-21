@@ -18,6 +18,7 @@ import {
   Zap,
   type LucideIcon,
 } from "lucide-react";
+import { ShiftDeskEmblem } from "@/components/ShiftDeskLogo";
 import {
   ThemePillToggle,
   useShiftDeskTheme,
@@ -244,9 +245,10 @@ export function LandingPage() {
           <div>
             <Link
               href="/"
-              className="font-display block text-[1.5rem] font-extrabold leading-none tracking-[-0.04em] text-[var(--ink-primary)] no-underline"
+              className="font-display inline-flex items-center gap-2.5 text-[1.5rem] font-extrabold leading-none tracking-[-0.04em] text-[var(--ink-primary)] no-underline"
             >
-              ShiftDesk
+              <ShiftDeskEmblem size={26} />
+              <span>ShiftDesk</span>
             </Link>
             <p className="mt-2 text-[0.875rem] leading-[1.4] text-[var(--ink-secondary)]">
               Multi-platform ticketing &amp; AI ops

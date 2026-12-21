@@ -5,6 +5,10 @@ export interface ShiftDeskEmblemProps {
   className?: string;
 }
 
+/**
+ * ShiftDesk Brand Mark — Concept 06 "Sliced Shift S"
+ * Two identical architectural halves shifted horizontally by 8px on a 64x64 grid.
+ */
 export function ShiftDeskEmblem({
   size = 32,
   className = "",
@@ -18,45 +22,12 @@ export function ShiftDeskEmblem({
       className={className ? `shrink-0 ${className}` : "shrink-0"}
       aria-hidden="true"
     >
-      <rect x="7" y="7" width="52" height="52" fill="#16130F" />
-      <rect
-        x="3"
-        y="3"
-        width="52"
-        height="52"
-        fill="#D7552C"
-        stroke="#16130F"
-        strokeWidth="3"
-      />
-      <rect
-        x="12"
-        y="14"
-        width="34"
-        height="13"
-        fill="#FFFFFF"
-        stroke="#16130F"
-        strokeWidth="2.5"
-      />
-      <rect
-        x="12"
-        y="31"
-        width="34"
-        height="13"
-        fill="#FFE103"
-        stroke="#16130F"
-        strokeWidth="2.5"
-      />
+      {/* Top half shifted right (Burnt Vermilion) */}
+      <path d="M16 7H56V17H26V22H56V30H16V7Z" fill="#D7552C" />
+      {/* Bottom half shifted left (Theme Ink) */}
       <path
-        d="M19 20.5H31"
-        stroke="#16130F"
-        strokeWidth="2.5"
-        strokeLinecap="square"
-      />
-      <path
-        d="M27 37.5H39"
-        stroke="#16130F"
-        strokeWidth="2.5"
-        strokeLinecap="square"
+        d="M8 34H48V57H8V47H38V42H8V34Z"
+        fill="var(--ink-primary, #16130F)"
       />
     </svg>
   );
@@ -77,10 +48,10 @@ export function ShiftDeskWordmark({
         compact ? "gap-2" : "gap-2.5"
       } ${className}`}
     >
-      <ShiftDeskEmblem size={compact ? 26 : 32} />
+      <ShiftDeskEmblem size={compact ? 24 : 28} />
       <span
         className={`font-display font-extrabold tracking-[-0.04em] text-[var(--ink-primary)] ${
-          compact ? "text-[1.125rem]" : "text-[1.375rem]"
+          compact ? "text-[1.125rem]" : "text-[1.45rem]"
         }`}
       >
         ShiftDesk
