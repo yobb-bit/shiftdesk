@@ -1,23 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import {
-  AlertTriangle,
-  ArrowRight,
-  ArrowUpRight,
-  Check,
-  ClipboardCheck,
-  Clock,
-  Copy,
-  GitMerge,
-  Layers,
-  LayoutGrid,
-  Send,
-  Sparkles,
-  Zap,
-  type LucideIcon,
-} from "lucide-react";
 import { ShiftDeskEmblem } from "@/components/ShiftDeskLogo";
 import {
   ThemePillToggle,
@@ -25,6 +9,7 @@ import {
 } from "@/components/ThemeControl";
 import {
   DiscordIcon,
+  EbayIcon,
   GmailIcon,
   HeroPolaroidVisual,
   ShopifyIcon,
@@ -33,6 +18,7 @@ import { SystemDiagram, type SystemDiagramId } from "./SystemDiagrams";
 
 type ProofTabId = "router" | "comparison";
 type MacroId = "restock" | "status" | "proof";
+type PlanId = "usage" | "unlimited";
 
 interface CapabilityItem {
   id: SystemDiagramId;
@@ -41,7 +27,6 @@ interface CapabilityItem {
   tagline: string;
   impact: string;
   metric: string;
-  icon: LucideIcon;
 }
 
 const CAPABILITIES: CapabilityItem[] = [
@@ -51,9 +36,8 @@ const CAPABILITIES: CapabilityItem[] = [
     name: "Cross-channel stitching",
     tagline: "4 platforms, 1 thread",
     impact:
-      "Auto-merges Discord, Gmail, Shopify, and eBay messages for the same order into one timeline.",
-    metric: "1 thread replaces 4 tabs",
-    icon: GitMerge,
+      "Auto-merges Discord, Gmail, Shopify, and eBay messages for the same order into one chronological timeline.",
+    metric: "1 thread replaces 4 open tabs",
   },
   {
     id: "reply",
@@ -61,9 +45,8 @@ const CAPABILITIES: CapabilityItem[] = [
     name: "One reply, any platform",
     tagline: "AI drafts & /macros",
     impact:
-      "Drafts grounded replies from live order data and sends natively back to each buyer.",
-    metric: "02:14 avg first reply",
-    icon: Sparkles,
+      "Drafts grounded replies from live order status and formats /restock, /status, or /proof for the buyer's channel.",
+    metric: "First reply cut from 14m to 02:14",
   },
   {
     id: "handoff",
@@ -71,9 +54,8 @@ const CAPABILITIES: CapabilityItem[] = [
     name: "Clean shift handoffs",
     tagline: "1-click team briefs",
     impact:
-      "Posts a one-click shift brief to #ops-handoff so the next operator starts with full context.",
-    metric: "1-click #ops-handoff brief",
-    icon: ClipboardCheck,
+      "Posts a structured shift brief to #ops-handoff so the incoming timezone operator starts with full context.",
+    metric: "Zero dropped escalations across shifts",
   },
 ];
 
@@ -81,57 +63,107 @@ const MACRO_PROOFS: Record<
   MacroId,
   {
     command: string;
-    replyBubble: string;
+    bubble: string;
     discordOut: string;
     gmailOut: string;
     shopifyOut: string;
+    ebayOut: string;
   }
 > = {
   restock: {
     command: "/restock",
-    replyBubble:
-      "Hi Alex, Order #4821 is paid and @alex_plays99 is next in priority restock (~5 mins).",
-    discordOut: "@alex_plays99 #4821 paid, next in priority restock (~5m).",
-    gmailOut: "Subject: Order #4821 paid, ~5m priority restock ETA.",
-    shopifyOut: "#4821 verified, runner queued for next drop (~5m).",
+    bubble:
+      "Hey Alex, #4821 is paid and @alex_plays99 is next in priority restock (~5m).",
+    discordOut: "Hey @alex_plays99, #4821 is next in priority restock (~5m).",
+    gmailOut: "Order #4821 is paid; @alex_plays99 is queued (~5m restock).",
+    shopifyOut: "#4821 paid. @alex_plays99 is locked in (~5m ETA).",
+    ebayOut: "Thanks Alex, order #4821 is paid and queued for dispatch (~5m).",
   },
   status: {
     command: "/status",
-    replyBubble:
+    bubble:
       "Hi Alex, your Chroma Vault Bundle (#4821) is in Priority Restock for @alex_plays99.",
     discordOut: "#4821 Chroma Vault Bundle is in Priority Restock.",
     gmailOut: "Subject: Order #4821 status, Priority Restock active.",
     shopifyOut: "#4821 Chroma Vault Bundle queued (~5m ETA).",
+    ebayOut: "Update on #4821: Chroma Vault Bundle is in priority restock.",
   },
   proof: {
     command: "/proof",
-    replyBubble:
-      "Hi Alex, Order #4821 was delivered to @alex_plays99 at 9:42 PM ET (Proof #TR-9942).",
-    discordOut: "#4821 delivered to @alex_plays99 (Proof #TR-9942).",
-    gmailOut: "Subject: Delivery proof for #4821 (#TR-9942, 9:42 PM).",
-    shopifyOut: "#4821 delivered at 9:42 PM ET (Proof #TR-9942).",
+    bubble:
+      "Order #4821 delivered to @alex_plays99 at 9:42 PM ET (Proof #TR-9942).",
+    discordOut: "Delivered #4821 to @alex_plays99 at 9:42 PM ET (#TR-9942).",
+    gmailOut: "Delivery verified for #4821 at 9:42 PM ET (Proof #TR-9942).",
+    shopifyOut: "#4821 completed at 9:42 PM ET (Proof #TR-9942).",
+    ebayOut: "Confirmed delivered to @alex_plays99 at 9:42 PM ET (#TR-9942).",
   },
 };
 
-interface ComparisonMetric {
-  metric: string;
-  label: string;
-  icon: LucideIcon;
-}
-
-const BEFORE_METRICS: ComparisonMetric[] = [
-  { metric: "4 tabs", label: "Disconnected platforms", icon: LayoutGrid },
-  { metric: "14m 20s", label: "Avg first reply", icon: Clock },
-  { metric: "Manual", label: "Copy-paste order lookup", icon: Copy },
-  { metric: "Blind", label: "Missed shift handoffs", icon: AlertTriangle },
+const BEFORE_METRICS = [
+  { metric: "4 tabs", label: "Disconnected inbox windows" },
+  { metric: "14m 20s", label: "Average first response" },
+  { metric: "Manual", label: "Copy-paste order lookup" },
+  { metric: "Blind", label: "Missed shift handoff context" },
 ];
 
-const AFTER_METRICS: ComparisonMetric[] = [
-  { metric: "1 inbox", label: "Auto-stitched by #4821", icon: GitMerge },
-  { metric: "02:14", label: "Avg first reply", icon: Zap },
-  { metric: "1-click", label: "Grounded AI & /macros", icon: Sparkles },
-  { metric: "Auto", label: "#ops-handoff brief", icon: ClipboardCheck },
+const AFTER_METRICS = [
+  { metric: "1 inbox", label: "Auto-stitched by order #4821" },
+  { metric: "02:14", label: "Average first response" },
+  { metric: "1-click", label: "Grounded AI & /macros" },
+  { metric: "Auto", label: "#ops-handoff shift brief" },
 ];
+
+const PLANS: Record<
+  PlanId,
+  {
+    id: PlanId;
+    label: string;
+    selectValue: string;
+    regularPrice: string;
+    price: string;
+    unit: string;
+    summary: string;
+    cta: string;
+    features: string[];
+  }
+> = {
+  usage: {
+    id: "usage",
+    label: "Pay per 100 tickets",
+    selectValue: "Pay per 100 tickets ($19.99)",
+    regularPrice: "$30",
+    price: "$19.99",
+    unit: "per 100 tickets",
+    summary:
+      "Paid usage billing from ticket one. Zero monthly retainer ($0.20 per resolved ticket pack).",
+    cta: "Select $19.99 / 100 pack",
+    features: [
+      "Unified Discord, Gmail, Shopify Chat, and eBay stitching",
+      "Fact-grounded AI reply drafts and live /macros",
+      "Private workspace deployment with custom webhook setup",
+      "One-click #ops-handoff shift summaries for your team",
+      "Multi-operator queue routing with live SLA timers",
+    ],
+  },
+  unlimited: {
+    id: "unlimited",
+    label: "One-time unlimited license",
+    selectValue: "One-time unlimited license ($68.67)",
+    regularPrice: "$149",
+    price: "$68.67",
+    unit: "one-time payment",
+    summary:
+      "Unlimited tickets forever. Zero per-ticket fees, zero monthly bills, unlimited team seats.",
+    cta: "Unlock unlimited for $68.67",
+    features: [
+      "Unlimited resolved tickets forever across all 4 platforms",
+      "Unlimited store connections and operator seats",
+      "Done-for-you Discord bot, Gmail, Shopify, and eBay setup",
+      "Priority 1-on-1 Discord support and custom /macro packs",
+      "All future ShiftDesk feature updates included at no extra cost",
+    ],
+  },
+};
 
 function formatClock(date: Date, timeZone: string): string {
   return new Intl.DateTimeFormat("en-US", {
@@ -144,11 +176,26 @@ function formatClock(date: Date, timeZone: string): string {
 
 export function LandingPage() {
   const { theme, setExplicitTheme } = useShiftDeskTheme();
-  const [activeNav, setActiveNav] = useState<string>("overview");
+  const [activeNav, setActiveNav] = useState<string>("hero");
   const [activeCapId, setActiveCapId] = useState<SystemDiagramId>("stitch");
   const [proofTab, setProofTab] = useState<ProofTabId>("router");
   const [macroId, setMacroId] = useState<MacroId>("restock");
   const [dispatchedMacro, setDispatchedMacro] = useState<MacroId | null>(null);
+  const [activePlan, setActivePlan] = useState<PlanId>("unlimited");
+
+  // Paid onboarding form state
+  const [storeName, setStoreName] = useState("");
+  const [workEmail, setWorkEmail] = useState("");
+  const [discordHandle, setDiscordHandle] = useState("");
+  const [selectedPlanLabel, setSelectedPlanLabel] = useState(
+    PLANS.unlimited.selectValue
+  );
+  const [submitting, setSubmitting] = useState(false);
+  const [formFeedback, setFormFeedback] = useState<{
+    type: "ok" | "error";
+    text: string;
+  } | null>(null);
+
   const [clocks, setClocks] = useState<{ ph: string; et: string }>({
     ph: "20:48",
     et: "07:48",
@@ -168,7 +215,7 @@ export function LandingPage() {
   }, []);
 
   useEffect(() => {
-    const sections = ["overview", "work", "visibility", "contact"];
+    const sections = ["hero", "work", "visibility", "pricing", "get-access"];
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -177,7 +224,7 @@ export function LandingPage() {
           }
         }
       },
-      { rootMargin: "-25% 0px -55% 0px", threshold: 0.05 }
+      { rootMargin: "-22% 0px -55% 0px", threshold: 0.05 }
     );
 
     for (const id of sections) {
@@ -193,16 +240,12 @@ export function LandingPage() {
   const activeMacro = MACRO_PROOFS[macroId];
   const isDispatched = dispatchedMacro === macroId;
 
-  const navLinks: {
-    id: string;
-    label: string;
-    icon: LucideIcon;
-    count?: string;
-  }[] = [
-    { id: "overview", label: "Overview", icon: LayoutGrid },
-    { id: "work", label: "How it works", icon: Layers, count: "03" },
-    { id: "visibility", label: "Live proof", icon: Send },
-    { id: "contact", label: "Launch desk", icon: ArrowUpRight },
+  const navLinks = [
+    { id: "hero", label: "Home" },
+    { id: "work", label: "How it works", count: "03" },
+    { id: "visibility", label: "Platform proof" },
+    { id: "pricing", label: "Pricing" },
+    { id: "get-access", label: "Get access" },
   ];
 
   const platformOutputs = [
@@ -211,8 +254,7 @@ export function LandingPage() {
       name: "Discord",
       channel: "#ticket-904",
       text: activeMacro.discordOut,
-      badgeBg: "bg-[#FFE103]",
-      nameColor: "text-[#18C8E6]",
+      nameColor: "text-[#8FA0FF]",
       Icon: DiscordIcon,
     },
     {
@@ -220,7 +262,6 @@ export function LandingPage() {
       name: "Gmail",
       channel: "Buyer thread",
       text: activeMacro.gmailOut,
-      badgeBg: "bg-[#18C8E6]",
       nameColor: "text-[#FFE103]",
       Icon: GmailIcon,
     },
@@ -229,11 +270,71 @@ export function LandingPage() {
       name: "Shopify",
       channel: "Live chat",
       text: activeMacro.shopifyOut,
-      badgeBg: "bg-[#C6F432]",
       nameColor: "text-[#C6F432]",
       Icon: ShopifyIcon,
     },
+    {
+      id: "ebay",
+      name: "eBay",
+      channel: "Order message",
+      text: activeMacro.ebayOut,
+      nameColor: "text-[#18C8E6]",
+      Icon: EbayIcon,
+    },
   ];
+
+  function handleChoosePlan(planId: PlanId) {
+    setActivePlan(planId);
+    setSelectedPlanLabel(PLANS[planId].selectValue);
+    const el = document.getElementById("get-access");
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth" });
+    }
+  }
+
+  async function handleOnboardingSubmit(e: FormEvent) {
+    e.preventDefault();
+    setFormFeedback(null);
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/onboarding", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          storeName,
+          email: workEmail,
+          discordHandle,
+          plan: selectedPlanLabel,
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        setFormFeedback({
+          type: "error",
+          text: data.error || "Could not submit your request. Check your details.",
+        });
+      } else {
+        setFormFeedback({
+          type: "ok",
+          text: data.message || "Request received. We will follow up within 24 hours.",
+        });
+        setStoreName("");
+        setWorkEmail("");
+        setDiscordHandle("");
+      }
+    } catch {
+      setFormFeedback({
+        type: "error",
+        text: "Network error submitting request. Please try again.",
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   return (
     <div className="neo-shell">
@@ -251,14 +352,13 @@ export function LandingPage() {
               <span>ShiftDesk</span>
             </Link>
             <p className="mt-2 text-[0.875rem] leading-[1.4] text-[var(--ink-secondary)]">
-              Multi-platform ticketing &amp; AI ops
+              Multi-platform support desk
             </p>
           </div>
 
           <nav aria-label="Section anchors" className="neo-rail-nav">
             {navLinks.map((item) => {
               const isActive = activeNav === item.id;
-              const NavIcon = item.icon;
               return (
                 <a
                   key={item.id}
@@ -267,15 +367,9 @@ export function LandingPage() {
                   onClick={() => setActiveNav(item.id)}
                   className="neo-rail-link"
                 >
-                  <span className="inline-flex min-w-0 items-center gap-2.5">
-                    <NavIcon
-                      className="h-4 w-4 shrink-0"
-                      aria-hidden="true"
-                    />
-                    <span className="truncate">{item.label}</span>
-                  </span>
+                  <span>{item.label}</span>
                   {item.count && (
-                    <span className="tabular shrink-0 text-[0.875rem] font-bold opacity-80">
+                    <span className="tabular text-[0.875rem] font-bold opacity-80">
                       {item.count}
                     </span>
                   )}
@@ -286,34 +380,28 @@ export function LandingPage() {
         </div>
 
         <div className="neo-rail-bottom space-y-4">
-          <div className="flex items-start gap-2.5 text-[0.875rem]">
-            <Clock
-              className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ink-secondary)]"
-              aria-hidden="true"
-            />
-            <div className="grid flex-1 grid-cols-2 gap-3">
-              <div>
-                <div className="text-[var(--ink-secondary)]">Manila PH</div>
-                <div className="tabular font-bold text-[var(--ink-primary)]">
-                  {clocks.ph}
-                </div>
+          <div className="grid grid-cols-2 gap-3 text-[0.875rem]">
+            <div>
+              <div className="text-[var(--ink-secondary)]">Manila PH</div>
+              <div className="tabular font-bold text-[var(--ink-primary)]">
+                {clocks.ph}
               </div>
-              <div>
-                <div className="text-[var(--ink-secondary)]">US Eastern</div>
-                <div className="tabular font-bold text-[var(--ink-primary)]">
-                  {clocks.et}
-                </div>
+            </div>
+            <div>
+              <div className="text-[var(--ink-secondary)]">US Eastern</div>
+              <div className="tabular font-bold text-[var(--ink-primary)]">
+                {clocks.et}
               </div>
             </div>
           </div>
 
-          <Link
-            href="/desk"
+          <a
+            href="#pricing"
             className="btn-vermilion w-full px-4 py-2.5 text-[0.875rem]"
           >
-            <span>Open live desk</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
+            <span>View pricing</span>
+            <span aria-hidden="true">→</span>
+          </a>
 
           <ThemePillToggle theme={theme} onSelect={setExplicitTheme} />
         </div>
@@ -323,25 +411,33 @@ export function LandingPage() {
           RIGHT EDITORIAL MAIN CANVAS
          ==================================================================== */}
       <main className="neo-main">
-        {/* 1. HERO BAND */}
-        <section id="overview" className="neo-band">
+        {/* 1. DEDICATED FULL-HEIGHT LANDING HERO (#hero) */}
+        <section id="hero" className="neo-hero-band">
           <div className="neo-hero-grid">
             <div>
-              <h1 className="font-display text-[clamp(2.5rem,5.2vw,4.3rem)] font-extrabold leading-[1.02] tracking-[-0.04em] text-[var(--ink-primary)]">
+              <h1 className="font-display text-[clamp(2.6rem,5.2vw,4.35rem)] font-extrabold leading-[1.02] tracking-[-0.04em] text-[var(--ink-primary)]">
                 Reply to every platform from one fast desk.
               </h1>
-              <p className="mt-5 max-w-[48ch] text-[1rem] leading-[1.6] text-[var(--ink-secondary)]">
-                Unify Discord, Gmail, Shopify, and eBay tickets with AI replies
-                and clean handoffs.
+              <p className="mt-5 max-w-[52ch] text-[1rem] leading-[1.6] text-[var(--ink-secondary)]">
+                Unify Discord tickets, Gmail threads, Shopify Chat, and eBay
+                messages into one paid team inbox with grounded AI replies and
+                clean shift handoffs.
               </p>
-              <div className="mt-7">
-                <Link
-                  href="/desk"
+
+              <div className="mt-8 flex flex-wrap items-center gap-5">
+                <a
+                  href="#pricing"
                   className="btn-vermilion px-6 py-3.5 text-[1rem]"
                 >
-                  <span>Launch live desk</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
+                  <span>View pricing</span>
+                  <span aria-hidden="true">→</span>
+                </a>
+                <a
+                  href="#get-access"
+                  className="text-[0.875rem] font-bold text-[var(--ink-primary)] underline underline-offset-4 hover:text-[#D7552C]"
+                >
+                  Book paid onboarding
+                </a>
               </div>
             </div>
 
@@ -353,11 +449,44 @@ export function LandingPage() {
               </figcaption>
             </figure>
           </div>
+
+          {/* Real Official Platform Strip Anchoring the Hero */}
+          <div className="mt-12 flex flex-wrap items-center justify-between gap-5 border-t border-[var(--border-hairline)] pt-6">
+            <span className="text-[0.875rem] font-medium text-[var(--ink-secondary)]">
+              Native two-way routing for
+            </span>
+            <div className="flex flex-wrap items-center gap-6">
+              <div className="flex items-center gap-2.5">
+                <DiscordIcon className="h-7 w-7" />
+                <span className="font-display text-[0.9375rem] font-bold text-[var(--ink-primary)]">
+                  Discord
+                </span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <GmailIcon className="h-7 w-7" />
+                <span className="font-display text-[0.9375rem] font-bold text-[var(--ink-primary)]">
+                  Gmail
+                </span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <ShopifyIcon className="h-7 w-7" />
+                <span className="font-display text-[0.9375rem] font-bold text-[var(--ink-primary)]">
+                  Shopify
+                </span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <EbayIcon className="h-7 w-7" />
+                <span className="font-display text-[0.9375rem] font-bold text-[var(--ink-primary)]">
+                  eBay
+                </span>
+              </div>
+            </div>
+          </div>
         </section>
 
         {/* 2. INTERACTIVE CAPABILITIES DECK (#work) */}
         <section id="work" className="neo-band">
-          <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <h2 className="font-display text-[clamp(1.75rem,3vw,2.5rem)] font-extrabold leading-[1.1] tracking-[-0.035em] text-[var(--ink-primary)]">
               How it works
             </h2>
@@ -368,75 +497,61 @@ export function LandingPage() {
 
           <div className="neo-deck-grid">
             {/* Left: Featured Card with Cobalt Hard Offset Shadow */}
-            <article className="neo-featured-card p-6">
+            <article className="neo-featured-card p-6 sm:p-7">
               <div>
                 <SystemDiagram id={activeCap.id} />
 
-                <h3 className="font-display mt-5 text-[clamp(1.5rem,2.6vw,2.1rem)] font-extrabold leading-[1.1] tracking-[-0.03em] text-[var(--ink-primary)]">
+                <h3 className="font-display mt-6 text-[clamp(1.75rem,3vw,2.5rem)] font-extrabold leading-[1.1] tracking-[-0.03em] text-[var(--ink-primary)]">
                   {activeCap.name}
                 </h3>
-                <p className="mt-2.5 text-[1rem] leading-[1.55] text-[var(--ink-secondary)]">
+                <p className="mt-3 text-[1rem] leading-[1.6] text-[var(--ink-secondary)]">
                   {activeCap.impact}
                 </p>
               </div>
 
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-hairline)] pt-4">
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-hairline)] pt-4">
                 <span className="tabular text-[0.875rem] font-bold text-[var(--ink-primary)]">
                   {activeCap.metric}
                 </span>
-                <Link
-                  href="/desk"
+                <a
+                  href="#pricing"
                   className="inline-flex items-center gap-1.5 text-[0.875rem] font-bold text-[#D7552C] no-underline hover:underline"
                 >
-                  <span>Open in live desk</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
+                  <span>See plans</span>
+                  <span aria-hidden="true">→</span>
+                </a>
               </div>
             </article>
 
-            {/* Right: 3 Clickable Selector Rows */}
+            {/* Right: 3 Clean Typographic Selector Rows (No AI Clip-Art Icons) */}
             <div className="flex flex-col gap-3.5">
               {CAPABILITIES.map((item) => {
                 const isActive = item.id === activeCap.id;
-                const RowIcon = item.icon;
                 return (
                   <button
                     key={item.id}
                     type="button"
                     data-active={isActive ? "true" : "false"}
                     onClick={() => setActiveCapId(item.id)}
-                    className="neo-selector-row"
+                    className="neo-selector-row flex items-start justify-between gap-4"
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex min-w-0 items-start gap-3">
-                        <span
-                          className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center border-[1.5px] ${
-                            isActive
-                              ? "border-[#16130F] bg-[#FFFFFF] text-[#16130F]"
-                              : "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
-                          }`}
-                        >
-                          <RowIcon className="h-4 w-4" aria-hidden="true" />
-                        </span>
-                        <div className="min-w-0">
-                          <div className="font-display text-[1.0625rem] font-extrabold leading-snug tracking-[-0.025em]">
-                            {item.name}
-                          </div>
-                          <div
-                            className={`mt-1 text-[0.875rem] leading-[1.35] ${
-                              isActive
-                                ? "text-[#16130F]"
-                                : "text-[var(--ink-secondary)]"
-                            }`}
-                          >
-                            {item.tagline}
-                          </div>
-                        </div>
-                      </div>
-                      <span className="tabular shrink-0 text-[0.875rem] font-bold">
-                        {item.index}
+                    <div className="min-w-0">
+                      <span className="font-display block text-[1.125rem] font-extrabold leading-tight tracking-[-0.025em]">
+                        {item.name}
+                      </span>
+                      <span
+                        className={`mt-1.5 block text-[0.875rem] leading-[1.4] ${
+                          isActive
+                            ? "text-[#16130F]"
+                            : "text-[var(--ink-secondary)]"
+                        }`}
+                      >
+                        {item.tagline}
                       </span>
                     </div>
+                    <span className="font-display tabular shrink-0 text-[1.25rem] font-extrabold leading-none">
+                      {item.index}
+                    </span>
                   </button>
                 );
               })}
@@ -444,11 +559,11 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* 3. EMBEDDED OBSIDIAN LIVE PROOF STAGE (#visibility) */}
+        {/* 3. EMBEDDED OBSIDIAN PLATFORM PROOF STAGE (#visibility) */}
         <section id="visibility" className="neo-band">
           <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
             <h2 className="font-display text-[clamp(1.75rem,3vw,2.5rem)] font-extrabold leading-[1.1] tracking-[-0.035em] text-[var(--ink-primary)]">
-              Live reply proof
+              Platform proof
             </h2>
             <span className="tabular text-[0.875rem] font-bold text-[var(--ink-secondary)]">
               Order #4821 · @alex_plays99
@@ -456,11 +571,10 @@ export function LandingPage() {
           </div>
 
           <div className="neo-obsidian-stage p-5 sm:p-7">
-            {/* Segmented #C6F432 Volt Tab Switcher */}
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#262936] pb-5">
               <div
                 role="tablist"
-                aria-label="Live proof view"
+                aria-label="Platform proof view"
                 className="inline-flex flex-wrap gap-2 border border-[#2B2E3B] bg-[#161821] p-1.5"
               >
                 <button
@@ -494,7 +608,7 @@ export function LandingPage() {
 
             {proofTab === "router" ? (
               <div className="mt-6 grid gap-5 lg:grid-cols-2">
-                {/* Left Proof Card (#FFE103 Sun Yellow accent) */}
+                {/* Left Card (#FFE103 Sun Yellow accent): Single Reply Composer */}
                 <div className="flex flex-col justify-between border-2 border-[#FFE103] bg-[#161821] p-5">
                   <div>
                     <div className="flex items-center justify-between gap-2 border-b border-[#2A2E3D] pb-3">
@@ -532,7 +646,7 @@ export function LandingPage() {
                     </div>
 
                     <div className="mt-4 border border-[#2D3244] bg-[#0D0E12] p-4 text-[1rem] leading-[1.55] text-[#F5EFE6]">
-                      {activeMacro.replyBubble}
+                      {activeMacro.bubble}
                     </div>
                   </div>
 
@@ -542,60 +656,52 @@ export function LandingPage() {
                       onClick={() => setDispatchedMacro(macroId)}
                       className="btn-vermilion px-4 py-2.5 text-[0.875rem]"
                     >
-                      <Send className="h-4 w-4" aria-hidden="true" />
                       <span>
                         {isDispatched
-                          ? "Routed to 3 channels"
-                          : "Route reply now"}
+                          ? "Routed to 4 channels"
+                          : "Preview channel routing"}
                       </span>
+                      <span aria-hidden="true">→</span>
                     </button>
                     <span className="tabular text-[0.875rem] font-bold text-[#FFE103]">
-                      {isDispatched ? "SLA met in 02:14" : "Ready to send"}
+                      {isDispatched ? "SLA met in 02:14" : "Ready"}
                     </span>
                   </div>
                 </div>
 
-                {/* Right Proof Card (#C6F432 Electric Volt accent) */}
+                {/* Right Card (#C6F432 Electric Volt accent): 4 Real Platform App Outputs */}
                 <div className="border-2 border-[#C6F432] bg-[#161821] p-5">
                   <div className="flex items-center justify-between gap-2 border-b border-[#2A2E3D] pb-3">
                     <span className="font-display text-[1rem] font-extrabold text-[#C6F432]">
                       Native platform outputs
                     </span>
                     <span className="tabular text-[0.875rem] font-bold text-[#C6F432]">
-                      {isDispatched ? "Sent (3/3)" : "Live preview"}
+                      {isDispatched ? "Sent (4/4)" : "Preview"}
                     </span>
                   </div>
 
-                  <div className="mt-4 space-y-3">
-                    {platformOutputs.map((platform) => {
-                      const PlatformIcon = platform.Icon;
+                  <div className="mt-4 space-y-2.5">
+                    {platformOutputs.map((item) => {
+                      const PlatformMark = item.Icon;
                       return (
                         <div
-                          key={platform.id}
-                          className="flex items-start gap-3 border border-[#2D3244] bg-[#0D0E12] px-3.5 py-3"
+                          key={item.id}
+                          className="flex items-start gap-3 border border-[#2D3244] bg-[#0D0E12] p-3"
                         >
-                          <span
-                            className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center border border-[#16130F] text-[#16130F] ${platform.badgeBg}`}
-                          >
-                            <PlatformIcon className="h-4 w-4" />
-                          </span>
+                          <PlatformMark className="mt-0.5 h-7 w-7 shrink-0" />
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center justify-between gap-2 text-[0.875rem] font-bold">
-                              <span className={platform.nameColor}>
-                                {platform.name} · {platform.channel}
+                              <span className={item.nameColor}>
+                                {item.name} · {item.channel}
                               </span>
                               {isDispatched && (
-                                <span className="inline-flex shrink-0 items-center gap-1 text-[#C6F432]">
-                                  <Check
-                                    className="h-3.5 w-3.5"
-                                    aria-hidden="true"
-                                  />
-                                  Sent
+                                <span className="shrink-0 text-[#C6F432]">
+                                  ✓ Sent
                                 </span>
                               )}
                             </div>
-                            <p className="mt-1 text-[0.875rem] leading-[1.45] text-[#E5DFD5]">
-                              {platform.text}
+                            <p className="mt-1 truncate text-[0.875rem] leading-[1.45] text-[#E5DFD5]">
+                              {item.text}
                             </p>
                           </div>
                         </div>
@@ -612,33 +718,32 @@ export function LandingPage() {
                     <span className="font-display text-[1rem] font-extrabold text-[#FFE103]">
                       Before ShiftDesk
                     </span>
-                    <span className="text-[0.875rem] font-bold text-[#B6ACA0]">
-                      Fragmented
+                    <span className="tabular text-[0.875rem] font-bold text-[#FFE103]">
+                      4 open tabs
                     </span>
                   </div>
                   <div className="mt-4 space-y-2.5">
-                    {BEFORE_METRICS.map((row) => {
-                      const MetricIcon = row.icon;
-                      return (
-                        <div
-                          key={row.label}
-                          className="flex items-center justify-between gap-3 border border-[#2D3244] bg-[#0D0E12] px-3.5 py-3"
-                        >
-                          <div className="flex min-w-0 items-center gap-2.5">
-                            <MetricIcon
-                              className="h-4 w-4 shrink-0 text-[#FFE103]"
-                              aria-hidden="true"
-                            />
-                            <span className="text-[0.875rem] text-[#E5DFD5]">
-                              {row.label}
-                            </span>
-                          </div>
-                          <span className="font-display tabular shrink-0 text-[1.125rem] font-extrabold text-[#FFE103]">
-                            {row.metric}
+                    {BEFORE_METRICS.map((row) => (
+                      <div
+                        key={row.metric}
+                        className="flex items-center justify-between gap-3 border border-[#2D3244] bg-[#0D0E12] px-4 py-3"
+                      >
+                        <div className="flex items-center gap-3">
+                          <span
+                            className="font-display text-[1rem] font-extrabold text-[#FFE103]"
+                            aria-hidden="true"
+                          >
+                            ×
+                          </span>
+                          <span className="text-[0.875rem] font-medium text-[#E5DFD5]">
+                            {row.label}
                           </span>
                         </div>
-                      );
-                    })}
+                        <span className="font-display tabular shrink-0 text-[1.125rem] font-extrabold text-[#FFE103]">
+                          {row.metric}
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 </div>
 
@@ -648,33 +753,32 @@ export function LandingPage() {
                     <span className="font-display text-[1rem] font-extrabold text-[#C6F432]">
                       After ShiftDesk
                     </span>
-                    <span className="text-[0.875rem] font-bold text-[#C6F432]">
-                      Unified
+                    <span className="tabular text-[0.875rem] font-bold text-[#C6F432]">
+                      1 stitched desk
                     </span>
                   </div>
                   <div className="mt-4 space-y-2.5">
-                    {AFTER_METRICS.map((row) => {
-                      const MetricIcon = row.icon;
-                      return (
-                        <div
-                          key={row.label}
-                          className="flex items-center justify-between gap-3 border border-[#2D3244] bg-[#0D0E12] px-3.5 py-3"
-                        >
-                          <div className="flex min-w-0 items-center gap-2.5">
-                            <MetricIcon
-                              className="h-4 w-4 shrink-0 text-[#C6F432]"
-                              aria-hidden="true"
-                            />
-                            <span className="text-[0.875rem] text-[#E5DFD5]">
-                              {row.label}
-                            </span>
-                          </div>
-                          <span className="font-display tabular shrink-0 text-[1.125rem] font-extrabold text-[#C6F432]">
-                            {row.metric}
+                    {AFTER_METRICS.map((row) => (
+                      <div
+                        key={row.metric}
+                        className="flex items-center justify-between gap-3 border border-[#2D3244] bg-[#0D0E12] px-4 py-3"
+                      >
+                        <div className="flex items-center gap-3">
+                          <span
+                            className="font-display text-[1rem] font-extrabold text-[#C6F432]"
+                            aria-hidden="true"
+                          >
+                            ✓
+                          </span>
+                          <span className="text-[0.875rem] font-medium text-[#E5DFD5]">
+                            {row.label}
                           </span>
                         </div>
-                      );
-                    })}
+                        <span className="font-display tabular shrink-0 text-[1.125rem] font-extrabold text-[#C6F432]">
+                          {row.metric}
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 </div>
               </div>
@@ -682,37 +786,271 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* 4. COLOR-BLOCKED SUN YELLOW CTA BAND (#contact) */}
-        <section id="contact" className="neo-cta-band">
-          <div className="neo-cta-card flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
-            <div className="max-w-[46ch]">
-              <h2 className="font-display text-[clamp(1.75rem,3vw,2.5rem)] font-extrabold leading-[1.1] tracking-[-0.035em] text-[#16130F]">
-                Run your next rush hour from one desk.
+        {/* 4. STOCKRELAY-STYLE PAID PRICING (#pricing) — NOTHING FREE */}
+        <section id="pricing" className="neo-band">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 className="font-display text-[clamp(1.75rem,3vw,2.5rem)] font-extrabold leading-[1.1] tracking-[-0.035em] text-[var(--ink-primary)]">
+                Pay per 100 tickets, or unlock unlimited once.
               </h2>
-              <p className="mt-2.5 text-[1rem] leading-[1.55] text-[#524A40]">
-                Try the live 3-pane inbox with Discord, Gmail, and Shopify
-                tickets.
+              <p className="mt-2.5 max-w-[54ch] text-[1rem] leading-[1.55] text-[var(--ink-secondary)]">
+                Simple paid licensing built for active e-commerce support teams.
+                No free tiers, no per-seat tax.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-4">
-              <Link
-                href="/desk"
-                className="btn-vermilion px-6 py-3.5 text-[1rem]"
+
+            <div
+              role="tablist"
+              aria-label="Highlight pricing plan"
+              className="inline-flex border-2 border-[#16130F] bg-[var(--bg-surface-2)] p-1"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activePlan === "usage"}
+                onClick={() => setActivePlan("usage")}
+                className={`cursor-pointer px-3.5 py-1.5 text-[0.875rem] font-bold transition-colors ${
+                  activePlan === "usage"
+                    ? "bg-[#FFE103] text-[#16130F]"
+                    : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                }`}
               >
-                <span>Open live desk</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-              <Link
-                href="/desk?sim=1"
-                className="text-[0.875rem] font-bold text-[#16130F] underline underline-offset-4 hover:text-[#D7552C]"
+                $19.99 / 100 tickets
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activePlan === "unlimited"}
+                onClick={() => setActivePlan("unlimited")}
+                className={`cursor-pointer px-3.5 py-1.5 text-[0.875rem] font-bold transition-colors ${
+                  activePlan === "unlimited"
+                    ? "bg-[#FFE103] text-[#16130F]"
+                    : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                }`}
               >
-                Start rush-hour sim
-              </Link>
+                $68.67 one-time unlimited
+              </button>
             </div>
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            {(["usage", "unlimited"] as PlanId[]).map((planKey) => {
+              const plan = PLANS[planKey];
+              const isHighlighted = activePlan === planKey;
+              return (
+                <article
+                  key={plan.id}
+                  onClick={() => setActivePlan(planKey)}
+                  className={`flex cursor-pointer flex-col justify-between border-[3px] p-6 sm:p-7 transition-all ${
+                    isHighlighted
+                      ? "border-[#16130F] bg-[var(--bg-surface)] shadow-[9px_9px_0_#4F46E5]"
+                      : "border-[var(--border-strong)] bg-[var(--bg-surface-2)]"
+                  }`}
+                >
+                  <div>
+                    <div
+                      className={`-mx-6 -mt-6 mb-6 flex items-center justify-between gap-3 border-b-2 border-[#16130F] px-6 py-3.5 sm:-mx-7 sm:-mt-7 sm:px-7 ${
+                        isHighlighted
+                          ? "bg-[#FFE103] text-[#16130F]"
+                          : "bg-[#0D0E12] text-[#F5EFE6]"
+                      }`}
+                    >
+                      <span className="font-display text-[1rem] font-extrabold tracking-[-0.02em]">
+                        {plan.label}
+                      </span>
+                      <span className="tabular text-[0.875rem] font-bold">
+                        {planKey === "unlimited" ? "Most popular" : "Usage pack"}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-baseline gap-2.5">
+                      <span className="tabular text-[1.125rem] font-bold text-[var(--ink-subtle)] line-through">
+                        {plan.regularPrice}
+                      </span>
+                      <span className="font-display tabular text-[clamp(2.25rem,4vw,3rem)] font-extrabold leading-none tracking-[-0.04em] text-[var(--ink-primary)]">
+                        {plan.price}
+                      </span>
+                      <span className="text-[0.875rem] font-medium text-[var(--ink-secondary)]">
+                        {plan.unit}
+                      </span>
+                    </div>
+
+                    <p className="mt-3 text-[1rem] leading-[1.55] text-[var(--ink-secondary)]">
+                      {plan.summary}
+                    </p>
+
+                    <ul className="mt-6 space-y-2.5 border-t border-[var(--border-hairline)] pt-5 text-[0.875rem] text-[var(--ink-primary)]">
+                      {plan.features.map((feat) => (
+                        <li key={feat} className="flex items-start gap-2.5">
+                          <span
+                            className="font-bold text-[#D7552C]"
+                            aria-hidden="true"
+                          >
+                            ✓
+                          </span>
+                          <span>{feat}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="mt-7">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleChoosePlan(planKey);
+                      }}
+                      className="btn-vermilion w-full px-5 py-3 text-[0.9375rem]"
+                    >
+                      <span>{plan.cta}</span>
+                      <span aria-hidden="true">→</span>
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         </section>
 
-        {/* 5. PITCH-BLACK MEGA WORDMARK FOOTER (#0D0D0F) */}
+        {/* 5. COLOR-BLOCKED SUN YELLOW PAID ONBOARDING BAND (#get-access) */}
+        <section id="get-access" className="neo-cta-band">
+          <div className="neo-cta-card grid gap-8 lg:grid-cols-12 lg:items-start">
+            <div className="lg:col-span-5">
+              <h2 className="font-display text-[clamp(1.75rem,3vw,2.5rem)] font-extrabold leading-[1.1] tracking-[-0.035em] text-[#16130F]">
+                Activate ShiftDesk for your store.
+              </h2>
+              <p className="mt-3 text-[1rem] leading-[1.6] text-[#524A40]">
+                Pick your paid plan and drop your store details. We wire your
+                Discord, Gmail, Shopify, and eBay workspace and send your
+                license key within 24 hours.
+              </p>
+              <div className="mt-6 flex items-center gap-3">
+                <DiscordIcon className="h-7 w-7" />
+                <GmailIcon className="h-7 w-7" />
+                <ShopifyIcon className="h-7 w-7" />
+                <EbayIcon className="h-7 w-7" />
+              </div>
+            </div>
+
+            <form
+              onSubmit={handleOnboardingSubmit}
+              className="space-y-4 lg:col-span-7"
+              noValidate
+            >
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="store-name"
+                    className="block text-[0.875rem] font-bold text-[#16130F]"
+                  >
+                    Store or brand name
+                  </label>
+                  <input
+                    id="store-name"
+                    type="text"
+                    value={storeName}
+                    onChange={(e) => setStoreName(e.target.value)}
+                    placeholder="PixelVault"
+                    required
+                    className="mt-1.5 h-11 w-full border-2 border-[#16130F] bg-[#F8F3EA] px-3 text-[0.9375rem] text-[#16130F] focus:border-[#D7552C] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="work-email"
+                    className="block text-[0.875rem] font-bold text-[#16130F]"
+                  >
+                    Work email
+                  </label>
+                  <input
+                    id="work-email"
+                    type="email"
+                    value={workEmail}
+                    onChange={(e) => setWorkEmail(e.target.value)}
+                    placeholder="owner@yourstore.com"
+                    required
+                    className="mt-1.5 h-11 w-full border-2 border-[#16130F] bg-[#F8F3EA] px-3 text-[0.9375rem] text-[#16130F] focus:border-[#D7552C] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="discord-handle"
+                    className="block text-[0.875rem] font-bold text-[#16130F]"
+                  >
+                    Discord username
+                  </label>
+                  <input
+                    id="discord-handle"
+                    type="text"
+                    value={discordHandle}
+                    onChange={(e) => setDiscordHandle(e.target.value)}
+                    placeholder="yourhandle"
+                    required
+                    className="mt-1.5 h-11 w-full border-2 border-[#16130F] bg-[#F8F3EA] px-3 text-[0.9375rem] text-[#16130F] focus:border-[#D7552C] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="selected-plan"
+                    className="block text-[0.875rem] font-bold text-[#16130F]"
+                  >
+                    Paid plan
+                  </label>
+                  <select
+                    id="selected-plan"
+                    value={selectedPlanLabel}
+                    onChange={(e) => setSelectedPlanLabel(e.target.value)}
+                    className="mt-1.5 h-11 w-full border-2 border-[#16130F] bg-[#F8F3EA] px-3 text-[0.9375rem] font-bold text-[#16130F] focus:border-[#D7552C] focus:outline-none"
+                  >
+                    <option value={PLANS.unlimited.selectValue}>
+                      {PLANS.unlimited.selectValue}
+                    </option>
+                    <option value={PLANS.usage.selectValue}>
+                      {PLANS.usage.selectValue}
+                    </option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4 pt-1">
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="btn-vermilion px-6 py-3 text-[0.9375rem] disabled:opacity-60"
+                >
+                  <span>
+                    {submitting
+                      ? "Submitting..."
+                      : "Request paid onboarding"}
+                  </span>
+                  <span aria-hidden="true">→</span>
+                </button>
+                <span className="text-[0.875rem] font-medium text-[#524A40]">
+                  Invoice &amp; setup link sent within 24h
+                </span>
+              </div>
+
+              {formFeedback && (
+                <p
+                  role="status"
+                  className={`border-2 p-3 text-[0.875rem] font-bold ${
+                    formFeedback.type === "ok"
+                      ? "border-[#16130F] bg-[#C6F432] text-[#16130F]"
+                      : "border-[#D7552C] bg-[#FBE9E2] text-[#16130F]"
+                  }`}
+                >
+                  {formFeedback.text}
+                </p>
+              )}
+            </form>
+          </div>
+        </section>
+
+        {/* 6. PITCH-BLACK MEGA WORDMARK FOOTER (#0D0D0F) */}
         <footer className="neo-footer">
           <div className="overflow-hidden">
             <div className="neo-mega-wordmark" aria-hidden="true">
@@ -721,15 +1059,23 @@ export function LandingPage() {
           </div>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#242429] pt-4 text-[0.875rem] text-[#B6ACA0]">
             <span>
-              Unified support for Discord, Gmail, Shopify, and eBay.
+              Unified Discord, Gmail, Shopify, and eBay support desk for
+              high-velocity teams.
             </span>
-            <Link
-              href="/desk"
-              className="inline-flex items-center gap-1 font-bold text-[#FFE103] no-underline hover:underline"
-            >
-              <span>Open live sandbox</span>
-              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
+            <div className="flex items-center gap-5">
+              <a
+                href="#pricing"
+                className="font-bold text-[#FFE103] no-underline hover:underline"
+              >
+                Pricing
+              </a>
+              <Link
+                href="/desk"
+                className="font-bold text-[#F5EFE6] no-underline hover:underline"
+              >
+                Customer sign in →
+              </Link>
+            </div>
           </div>
         </footer>
       </main>

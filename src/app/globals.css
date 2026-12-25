@@ -205,7 +205,16 @@ html[data-theme="dark"] .neo-rail-link[data-active="true"] {
 }
 
 .neo-band {
-  padding: 56px 48px;
+  padding: 64px 48px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.neo-hero-band {
+  min-height: min(86vh, 720px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 64px 48px 56px;
   border-bottom: 1px solid var(--border-hairline);
 }
 
@@ -518,7 +527,12 @@ html[data-theme="dark"] .neo-obsidian-stage {
   }
 
   .neo-band {
-    padding: 36px 20px;
+    padding: 40px 20px;
+  }
+
+  .neo-hero-band {
+    min-height: auto;
+    padding: 36px 20px 36px;
   }
 
   .neo-hero-grid {

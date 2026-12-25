@@ -1,104 +1,142 @@
 "use client";
 
-import { useId } from "react";
-
 interface IconProps {
   className?: string;
 }
 
-export function DiscordIcon({ className = "h-5 w-5" }: IconProps) {
+/**
+ * Official Discord App Icon — Blurple (#5865F2) tile + authentic Clyde mark
+ */
+export function DiscordIcon({ className = "h-7 w-7" }: IconProps) {
   return (
     <svg
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      aria-hidden="true"
-      className={className}
-    >
-      <path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
-    </svg>
-  );
-}
-
-export function GmailIcon({ className = "h-5 w-5" }: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      aria-hidden="true"
-      className={className}
-    >
-      <path d="M2 6.2c0-1.5 1.7-2.4 2.9-1.5L12 9.95l7.1-5.25c1.2-.9 2.9 0 2.9 1.5V18a2 2 0 0 1-2 2h-3v-8.75L12 15l-5-3.75V20H4a2 2 0 0 1-2-2V6.2z" />
-    </svg>
-  );
-}
-
-export function ShopifyIcon({ className = "h-5 w-5" }: IconProps) {
-  const maskId = useId();
-
-  return (
-    <svg
-      viewBox="0 0 24 24"
+      viewBox="0 0 40 40"
       fill="none"
       aria-hidden="true"
       className={className}
     >
-      <defs>
-        <mask id={maskId}>
-          <rect width="24" height="24" fill="#FFFFFF" />
-          <path
-            d="M14.6 11.4c-.45-.75-1.4-1.15-2.5-1.15-1.45 0-2.55.72-2.55 1.85 0 1.2.95 1.65 2.55 2.02 1.65.38 2.65.88 2.65 2.13 0 1.25-1.15 2.05-2.75 2.05-1.35 0-2.4-.45-2.95-1.25"
-            stroke="#000000"
-            strokeWidth="2.15"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            fill="none"
-          />
-        </mask>
-      </defs>
+      <rect width="40" height="40" rx="9" fill="#5865F2" />
       <path
-        d="M9 7.2V5.6C9 3.6 10.35 2.2 12 2.2s3 1.4 3 3.4v1.6"
-        stroke="currentColor"
+        d="M29.98 11.79a21.9 21.9 0 0 0-5.41-1.68.08.08 0 0 0-.09.04c-.23.42-.49.96-.67 1.38a20.23 20.23 0 0 0-6.08 0 14 14 0 0 0-.68-1.38.08.08 0 0 0-.09-.04 21.84 21.84 0 0 0-5.41 1.68.08.08 0 0 0-.04.03C8.06 16.99 7.12 22.02 7.58 26.98a.09.09 0 0 0 .03.06 22.04 22.04 0 0 0 6.64 3.36.09.09 0 0 0 .09-.03c.51-.7.97-1.44 1.36-2.21a.08.08 0 0 0-.05-.12 14.52 14.52 0 0 1-2.07-.99.09.09 0 0 1-.01-.14c.14-.1.28-.21.41-.32a.08.08 0 0 1 .09-.01c4.35 1.99 9.06 1.99 13.36 0a.08.08 0 0 1 .09.01c.13.11.27.22.41.32a.09.09 0 0 1-.01.14c-.66.39-1.35.72-2.07.99a.08.08 0 0 0-.05.12c.4.77.85 1.51 1.36 2.21a.08.08 0 0 0 .09.03 21.97 21.97 0 0 0 6.65-3.36.09.09 0 0 0 .03-.06c.56-5.73-.93-10.72-3.93-15.13a.07.07 0 0 0-.03-.03zM16.36 23.94c-1.31 0-2.39-1.2-2.39-2.68 0-1.48 1.06-2.68 2.39-2.68 1.34 0 2.41 1.21 2.39 2.68 0 1.48-1.06 2.68-2.39 2.68zm8.83 0c-1.31 0-2.39-1.2-2.39-2.68 0-1.48 1.06-2.68 2.39-2.68 1.34 0 2.41 1.21 2.39 2.68 0 1.48-1.05 2.68-2.39 2.68z"
+        fill="#FFFFFF"
+      />
+    </svg>
+  );
+}
+
+/**
+ * Official Gmail App Icon — White tile + authentic 4-color Google Gmail M
+ */
+export function GmailIcon({ className = "h-7 w-7" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 40 40"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+    >
+      <rect width="40" height="40" rx="9" fill="#FFFFFF" />
+      <g transform="translate(6 9.5) scale(1.1667)">
+        {/* Blue left leg */}
+        <path
+          d="M1.64 18h3.82V8.73L0 4.64v11.72C0 17.27.73 18 1.64 18Z"
+          fill="#4285F4"
+        />
+        {/* Green right leg */}
+        <path
+          d="M18.54 18h3.82c.91 0 1.64-.73 1.64-1.64V4.64l-5.46 4.09V18Z"
+          fill="#34A853"
+        />
+        {/* Yellow top-right wing */}
+        <path
+          d="M18.54 1.64v7.09L24 4.64V2.45C24 .43 21.69-.72 20.07.49l-1.53 1.15Z"
+          fill="#FBBC04"
+        />
+        {/* Red center V */}
+        <path
+          d="M5.46 8.73V1.64L12 6.55l6.54-4.91v7.09L12 13.64 5.46 8.73Z"
+          fill="#EA4335"
+        />
+        {/* Dark red top-left wing */}
+        <path
+          d="M0 2.45v2.19l5.46 4.09V1.64L3.93.49C2.31-.72 0 .43 0 2.45Z"
+          fill="#C5221F"
+        />
+      </g>
+    </svg>
+  );
+}
+
+/**
+ * Official Shopify App Icon — Authentic two-tone green shopping bag + white S
+ */
+export function ShopifyIcon({ className = "h-7 w-7" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 40 40"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+    >
+      <rect width="40" height="40" rx="9" fill="#FFFFFF" />
+      {/* Back bag handle */}
+      <path
+        d="M22.6 11.2C22.3 7.9 20.7 6.0 18.6 6.0C16.6 6.0 15.1 7.9 14.7 11.4"
+        stroke="#5E8E3E"
         strokeWidth="2"
         strokeLinecap="round"
       />
+      {/* Front bag handle */}
       <path
-        d="M5.1 7.2h13.8a1 1 0 0 1 .99.88l1.35 11.7a1.5 1.5 0 0 1-1.49 1.67H4.25a1.5 1.5 0 0 1-1.49-1.67l1.35-11.7a1 1 0 0 1 .99-.88Z"
-        fill="currentColor"
-        mask={`url(#${maskId})`}
+        d="M20.3 11.4C20.1 8.5 18.9 6.9 17.3 6.9C15.6 6.9 14.3 8.6 13.8 11.7"
+        stroke="#7AB55C"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+      {/* Bright Shopify green front face */}
+      <path
+        d="M10.0 12.0L25.4 10.6L24.8 34.4L7.8 31.3L10.0 12.0Z"
+        fill="#95BF47"
+      />
+      {/* Darker Shopify green 3D right gusset */}
+      <path
+        d="M25.4 10.6L29.1 11.5L32.2 32.6L24.8 34.4L25.4 10.6Z"
+        fill="#5E8E3E"
+      />
+      {/* Crisp white Shopify S */}
+      <path
+        d="M21.0 17.4C20.2 17.0 19.3 16.8 18.3 16.9C16.5 17.0 16.3 18.1 16.3 18.5C16.4 20.0 20.4 20.3 20.7 23.9C20.9 26.8 19.2 28.7 16.7 28.9C13.8 29.1 12.2 27.4 12.2 27.4L12.8 24.7C12.8 24.7 14.4 26.0 15.7 25.9C16.6 25.8 16.9 25.1 16.9 24.6C16.7 22.6 13.5 22.7 13.3 19.4C13.1 16.6 14.9 13.8 19.0 13.5C20.6 13.4 21.4 13.8 21.4 13.8L21.0 17.4Z"
+        fill="#FFFFFF"
       />
     </svg>
   );
 }
 
-export function EbayIcon({ className = "h-5 w-5" }: IconProps) {
+/**
+ * Official eBay App Icon — White tile + authentic 4-color overlapping ebay wordmark
+ */
+export function EbayIcon({ className = "h-7 w-7" }: IconProps) {
   return (
     <svg
-      viewBox="0 0 36 24"
+      viewBox="0 0 40 40"
       fill="none"
       aria-hidden="true"
       className={className}
     >
-      <rect
-        x="1.5"
-        y="3.5"
-        width="33"
-        height="17"
-        rx="3.5"
-        stroke="currentColor"
-        strokeWidth="2.1"
-      />
+      <rect width="40" height="40" rx="9" fill="#FFFFFF" />
       <text
-        x="18"
-        y="12.5"
+        x="20"
+        y="24.2"
         textAnchor="middle"
-        dominantBaseline="central"
-        fill="currentColor"
-        fontSize="11.2"
+        fontSize="13.5"
         fontWeight="800"
-        letterSpacing="-0.55"
-        fontFamily="var(--font-display), Sora, sans-serif"
+        letterSpacing="-0.9"
+        fontFamily="'DM Sans', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif"
       >
-        ebay
+        <tspan fill="#E53238">e</tspan>
+        <tspan fill="#0064D2">b</tspan>
+        <tspan fill="#F5AF02">a</tspan>
+        <tspan fill="#86B817">y</tspan>
       </text>
     </svg>
   );
@@ -107,37 +145,37 @@ export function EbayIcon({ className = "h-5 w-5" }: IconProps) {
 export function HeroPolaroidVisual() {
   return (
     <div
-      className="border-2 border-[#16130F] bg-[#0D0E12] p-2.5 text-[#F5EFE6]"
-      aria-label="Discord, Gmail, Shopify, and eBay unified into 1 Desk"
+      className="border-2 border-[#16130F] bg-[#0D0E12] p-3 text-[#F5EFE6]"
+      aria-label="Discord, Gmail, Shopify, and eBay unified into ShiftDesk"
     >
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2.5">
         <div
-          className="flex h-11 items-center justify-center border-2 border-[#16130F] bg-[#FFE103] text-[#16130F]"
+          className="flex h-12 items-center justify-center rounded-lg border border-[#262936] bg-[#161821]"
           title="Discord"
         >
-          <DiscordIcon className="h-5 w-5" />
+          <DiscordIcon className="h-8 w-8" />
         </div>
         <div
-          className="flex h-11 items-center justify-center border-2 border-[#16130F] bg-[#18C8E6] text-[#16130F]"
+          className="flex h-12 items-center justify-center rounded-lg border border-[#262936] bg-[#161821]"
           title="Gmail"
         >
-          <GmailIcon className="h-5 w-5" />
+          <GmailIcon className="h-8 w-8" />
         </div>
         <div
-          className="flex h-11 items-center justify-center border-2 border-[#16130F] bg-[#C6F432] text-[#16130F]"
+          className="flex h-12 items-center justify-center rounded-lg border border-[#262936] bg-[#161821]"
           title="Shopify"
         >
-          <ShopifyIcon className="h-5 w-5" />
+          <ShopifyIcon className="h-8 w-8" />
         </div>
         <div
-          className="flex h-11 items-center justify-center border-2 border-[#16130F] bg-[#FFFFFF] text-[#16130F]"
+          className="flex h-12 items-center justify-center rounded-lg border border-[#262936] bg-[#161821]"
           title="eBay"
         >
-          <EbayIcon className="h-6 w-9" />
+          <EbayIcon className="h-8 w-8" />
         </div>
       </div>
 
-      <div className="my-1.5 flex justify-center" aria-hidden="true">
+      <div className="my-2 flex justify-center" aria-hidden="true">
         <svg viewBox="0 0 120 22" fill="none" className="h-5 w-full">
           <path
             d="M30 2V10H90V2"
@@ -163,7 +201,7 @@ export function HeroPolaroidVisual() {
 
       <div className="flex items-center justify-between gap-2 border-2 border-[#C6F432] bg-[#161821] px-2.5 py-2">
         <span className="font-display text-[0.8125rem] font-extrabold leading-none tracking-[-0.02em] text-[#FFFFFF]">
-          1 Desk
+          1 Inbox
         </span>
         <span className="tabular font-display text-[0.8125rem] font-extrabold leading-none text-[#C6F432]">
           02:14

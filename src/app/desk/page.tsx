@@ -1,5 +1,5 @@
-import { ShiftDeskApp } from "@/components/desk/ShiftDeskApp";
+import { WorkspaceAccessGate } from "@/components/desk/WorkspaceAccessGate";
 
 export default function DeskPage() {
-  return <ShiftDeskApp />;
+  return <WorkspaceAccessGate />;
 }
