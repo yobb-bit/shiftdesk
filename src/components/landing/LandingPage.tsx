@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ShiftDeskEmblem } from "@/components/ShiftDeskLogo";
 import {
@@ -18,6 +18,108 @@ import { SystemDiagram, type SystemDiagramId } from "./SystemDiagrams";
 type ProofTabId = "router" | "comparison";
 type MacroId = "restock" | "status" | "proof";
 type PlanId = "usage" | "unlimited";
+type PreviewTicketId = "4821" | "4824" | "4809";
+
+interface PreviewTicket {
+  id: PreviewTicketId;
+  orderNumber: string;
+  customer: string;
+  handle: string;
+  sla: string;
+  slaUrgent?: boolean;
+  channels: ("discord" | "gmail" | "shopify" | "ebay")[];
+  channelLine: string;
+  inboundA: { platform: "discord" | "gmail" | "shopify" | "ebay"; label: string; text: string };
+  inboundB: { platform: "discord" | "gmail" | "shopify" | "ebay"; label: string; text: string };
+  aiCommand: string;
+  aiReply: string;
+  totalPaid: string;
+  itemName: string;
+  stage: string;
+  stageColor: string;
+}
+
+const PREVIEW_TICKETS: PreviewTicket[] = [
+  {
+    id: "4821",
+    orderNumber: "#4821",
+    customer: "Alex Mercer",
+    handle: "@alex_plays99",
+    sla: "02:14",
+    channels: ["discord", "gmail", "shopify"],
+    channelLine: "Discord + Gmail stitched",
+    inboundA: {
+      platform: "gmail",
+      label: "Gmail · 9:12 AM",
+      text: "Paid $64 for #4821 about 10 mins ago, waiting on my claim link.",
+    },
+    inboundB: {
+      platform: "discord",
+      label: "Discord #ticket-904 · 9:18 AM",
+      text: "Opened a ticket here too for #4821. Roblox handle is @alex_plays99.",
+    },
+    aiCommand: "/restock",
+    aiReply:
+      "Hey Alex, merged your Gmail and Discord ticket. Order #4821 ($64.00) is paid and @alex_plays99 is next in priority restock (~5m ETA).",
+    totalPaid: "$64.00 Paid",
+    itemName: "Chroma Vault Bundle",
+    stage: "Priority restock",
+    stageColor: "text-[#FFE103]",
+  },
+  {
+    id: "4824",
+    orderNumber: "#4824",
+    customer: "Sarah Kim",
+    handle: "@sarah_k98",
+    sla: "06:10",
+    channels: ["shopify", "discord"],
+    channelLine: "Shopify Chat + Discord",
+    inboundA: {
+      platform: "shopify",
+      label: "Shopify Chat · 9:25 AM",
+      text: "I made a typo in my checkout username on #4824. Please use @sarah_k98.",
+    },
+    inboundB: {
+      platform: "discord",
+      label: "Discord #ticket-908 · 9:27 AM",
+      text: "Just confirming @sarah_k98 before you send my pass!",
+    },
+    aiCommand: "/status",
+    aiReply:
+      "Updated order #4824 to @sarah_k98 before dispatch. Your Mythic Season Pass is queued and goes out in under 5 minutes.",
+    totalPaid: "$49.00 Paid",
+    itemName: "Mythic Season Pass",
+    stage: "Queued for trade",
+    stageColor: "text-[#C6F432]",
+  },
+  {
+    id: "4809",
+    orderNumber: "#4809",
+    customer: "Devon Brooks",
+    handle: "@devon_tx7",
+    sla: "Overdue",
+    slaUrgent: true,
+    channels: ["ebay", "gmail"],
+    channelLine: "eBay Message + Gmail",
+    inboundA: {
+      platform: "ebay",
+      label: "eBay Messages · 9:04 AM",
+      text: "Order #4809 shows delivered on eBay but I do not see it in my account yet.",
+    },
+    inboundB: {
+      platform: "gmail",
+      label: "Gmail · 9:09 AM",
+      text: "Can you check which username received trade #4809?",
+    },
+    aiCommand: "/proof",
+    aiReply:
+      "Hi Devon, our delivery ledger shows #4809 completed at 9:42 PM ET for @devon_tx7 (Proof #TR-9942). Confirm you are signed into that exact account.",
+    totalPaid: "$82.00 Paid",
+    itemName: "Titan Collector Pack",
+    stage: "Delivered · Proof logged",
+    stageColor: "text-[#18C8E6]",
+  },
+];
 
 interface CapabilityItem {
   id: SystemDiagramId;
@@ -164,17 +266,26 @@ const PLANS: Record<
   },
 };
 
-function formatClock(date: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat("en-US", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-    timeZone,
-  }).format(date);
+function renderPlatformIcon(
+  platform: "discord" | "gmail" | "shopify" | "ebay",
+  className = "h-5 w-5"
+) {
+  switch (platform) {
+    case "discord":
+      return <DiscordIcon className={className} />;
+    case "gmail":
+      return <GmailIcon className={className} />;
+    case "shopify":
+      return <ShopifyIcon className={className} />;
+    case "ebay":
+      return <EbayIcon className={className} />;
+  }
 }
 
 export function LandingPage() {
   const { theme, setExplicitTheme } = useShiftDeskTheme();
+  const [previewTicketId, setPreviewTicketId] =
+    useState<PreviewTicketId>("4821");
   const [activeCapId, setActiveCapId] = useState<SystemDiagramId>("stitch");
   const [proofTab, setProofTab] = useState<ProofTabId>("router");
   const [macroId, setMacroId] = useState<MacroId>("restock");
@@ -194,24 +305,8 @@ export function LandingPage() {
     text: string;
   } | null>(null);
 
-  const [clocks, setClocks] = useState<{ ph: string; et: string }>({
-    ph: "20:48",
-    et: "07:48",
-  });
-
-  useEffect(() => {
-    const update = () => {
-      const now = new Date();
-      setClocks({
-        ph: formatClock(now, "Asia/Manila"),
-        et: formatClock(now, "America/New_York"),
-      });
-    };
-    update();
-    const timer = window.setInterval(update, 15000);
-    return () => window.clearInterval(timer);
-  }, []);
-
+  const activeTicket =
+    PREVIEW_TICKETS.find((t) => t.id === previewTicketId) ?? PREVIEW_TICKETS[0];
   const activeCap =
     CAPABILITIES.find((item) => item.id === activeCapId) ?? CAPABILITIES[0];
   const activeMacro = MACRO_PROOFS[macroId];
@@ -367,130 +462,235 @@ export function LandingPage() {
 
       <main>
         {/* ====================================================================
-            1. FULL-WIDTH SAAS LANDING HERO
+            1. LAYOUT B — MONUMENTAL CENTERED HERO OVER WIDE 3-PANE APP WINDOW
            ==================================================================== */}
         <section className="border-b border-[var(--border-hairline)]">
-          <div className="mx-auto max-w-[1180px] px-5 py-14 sm:px-8 lg:py-22">
-            <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
-              {/* Left Hero Copy (7 cols) */}
-              <div className="lg:col-span-7">
-                <h1 className="font-display text-[clamp(2.55rem,5.2vw,4.4rem)] font-extrabold leading-[1.01] tracking-[-0.04em] text-[var(--ink-primary)]">
-                  One support desk for Discord, Gmail, Shopify &amp; eBay.
-                </h1>
-                <p className="mt-5 max-w-[52ch] text-[1.0625rem] leading-[1.6] text-[var(--ink-secondary)]">
-                  Stitch multi-platform buyer messages into one chronological
-                  thread, draft grounded AI replies, and hand off shifts cleanly
-                  across timezones.
-                </p>
+          <div className="mx-auto max-w-[1180px] px-5 pt-14 sm:px-8 lg:pt-20">
+            {/* Centered Monumental Type Stack */}
+            <div className="mx-auto max-w-[780px] text-center">
+              <h1 className="font-display text-[clamp(2.6rem,5.4vw,4.5rem)] font-extrabold leading-[1.01] tracking-[-0.04em] text-[var(--ink-primary)]">
+                Every buyer message, one fast inbox.
+              </h1>
+              <p className="mx-auto mt-5 max-w-[54ch] text-[1.0625rem] leading-[1.6] text-[var(--ink-secondary)]">
+                Unify Discord tickets, Gmail threads, Shopify Chat, and eBay
+                messages into one paid support desk with grounded AI replies and
+                clean shift handoffs.
+              </p>
 
-                <div className="mt-8 flex flex-wrap items-center gap-4">
-                  <a
-                    href="#get-access"
-                    className="btn-vermilion px-6 py-3.5 text-[1rem]"
-                  >
-                    <span>Get ShiftDesk</span>
-                    <span aria-hidden="true">→</span>
-                  </a>
-                  <a
-                    href="#pricing"
-                    className="inline-flex items-center justify-center border-2 border-[var(--ink-primary)] bg-[var(--bg-surface)] px-6 py-3.5 text-[1rem] font-bold text-[var(--ink-primary)] no-underline shadow-[4px_4px_0_var(--border-ink)] transition-transform hover:-translate-x-px hover:-translate-y-px"
-                  >
-                    Compare plans
-                  </a>
+              <div className="mt-7 flex flex-wrap items-center justify-center gap-4">
+                <a
+                  href="#get-access"
+                  className="btn-vermilion px-6 py-3.5 text-[1rem]"
+                >
+                  <span>Get ShiftDesk</span>
+                  <span aria-hidden="true">→</span>
+                </a>
+                <a
+                  href="#pricing"
+                  className="inline-flex items-center justify-center border-2 border-[var(--ink-primary)] bg-[var(--bg-surface)] px-6 py-3.5 text-[1rem] font-bold text-[var(--ink-primary)] no-underline shadow-[4px_4px_0_var(--border-ink)] transition-transform hover:-translate-x-px hover:-translate-y-px"
+                >
+                  From $19.99 · See pricing
+                </a>
+              </div>
+            </div>
+
+            {/* Wide Obsidian 3-Pane ShiftDesk Product Window Rising From Bottom Fold */}
+            <div className="mx-auto mt-12 max-w-[1060px] overflow-hidden rounded-t-2xl border-x-[3px] border-t-[3px] border-[#16130F] bg-[#0D0E12] text-[#F5EFE6] shadow-[0_-8px_32px_rgba(22,19,15,0.12)]">
+              {/* Product Window Top Chrome */}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#262936] bg-[#161821] px-4 py-3 sm:px-5">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-1.5" aria-hidden="true">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#D7552C]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#FFE103]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#C6F432]" />
+                  </div>
+                  <span className="ml-2 font-display text-[0.875rem] font-bold text-[#F5EFE6]">
+                    ShiftDesk · Unified Queue
+                  </span>
                 </div>
 
-                {/* Native 4-Platform Integration Bar + Dual Shift Clocks */}
-                <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-hairline)] pt-6">
-                  <div className="flex flex-wrap items-center gap-5">
-                    <div className="flex items-center gap-2">
-                      <DiscordIcon className="h-7 w-7" />
-                      <span className="font-display text-[0.875rem] font-bold">
-                        Discord
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <GmailIcon className="h-7 w-7" />
-                      <span className="font-display text-[0.875rem] font-bold">
-                        Gmail
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <ShopifyIcon className="h-7 w-7" />
-                      <span className="font-display text-[0.875rem] font-bold">
-                        Shopify
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <EbayIcon className="h-7 w-7" />
-                      <span className="font-display text-[0.875rem] font-bold">
-                        eBay
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="tabular text-[0.875rem] font-bold text-[var(--ink-secondary)]">
-                    PH {clocks.ph} · ET {clocks.et}
-                  </div>
+                {/* Official 4-Platform App Strip */}
+                <div className="flex items-center gap-2">
+                  <span className="hidden text-[0.8125rem] font-medium text-[#B6ACA0] sm:inline">
+                    Connected channels
+                  </span>
+                  <DiscordIcon className="h-6 w-6" />
+                  <GmailIcon className="h-6 w-6" />
+                  <ShopifyIcon className="h-6 w-6" />
+                  <EbayIcon className="h-6 w-6" />
                 </div>
               </div>
 
-              {/* Right Hero Product Preview Visual (5 cols) */}
-              <div className="lg:col-span-5">
-                <div className="border-[3px] border-[#16130F] bg-[#0D0E12] p-5 text-[#F5EFE6] shadow-[9px_9px_0_#D7552C]">
-                  {/* Preview Top Bar */}
-                  <div className="flex items-center justify-between gap-2 border-b border-[#262936] pb-3.5">
+              {/* 3-Pane Product UI Showcase */}
+              <div className="grid grid-cols-1 lg:grid-cols-12">
+                {/* Pane 1: Ticket Queue (3 cols) */}
+                <div className="border-b border-[#262936] p-3.5 lg:col-span-3 lg:border-b-0 lg:border-r">
+                  <div className="mb-2.5 flex items-center justify-between text-[0.8125rem] font-bold text-[#B6ACA0]">
+                    <span>Open queue</span>
+                    <span className="tabular text-[#C6F432]">3 active</span>
+                  </div>
+                  <div className="space-y-2">
+                    {PREVIEW_TICKETS.map((ticket) => {
+                      const selected = ticket.id === activeTicket.id;
+                      return (
+                        <button
+                          key={ticket.id}
+                          type="button"
+                          onClick={() => setPreviewTicketId(ticket.id)}
+                          className={`w-full cursor-pointer border p-2.5 text-left transition-colors ${
+                            selected
+                              ? "border-[#16130F] bg-[#FFE103] text-[#16130F]"
+                              : "border-[#262936] bg-[#161821] text-[#E5DFD5] hover:border-[#4C536B]"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 text-[0.8125rem] font-extrabold">
+                            <span className="tabular truncate">
+                              {ticket.orderNumber} · {ticket.customer}
+                            </span>
+                            <span
+                              className={`tabular shrink-0 ${
+                                selected
+                                  ? "text-[#16130F]"
+                                  : ticket.slaUrgent
+                                    ? "text-[#D7552C]"
+                                    : "text-[#C6F432]"
+                              }`}
+                            >
+                              {ticket.sla}
+                            </span>
+                          </div>
+                          <div className="mt-2 flex items-center justify-between gap-2">
+                            <span
+                              className={`truncate text-[0.75rem] font-medium ${
+                                selected ? "text-[#16130F]" : "text-[#B6ACA0]"
+                              }`}
+                            >
+                              {ticket.channelLine}
+                            </span>
+                            <div className="flex shrink-0 items-center gap-1">
+                              {ticket.channels.map((ch) => (
+                                <span key={ch}>
+                                  {renderPlatformIcon(ch, "h-4 w-4")}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Pane 2: Stitched Multi-Platform Thread + Grounded AI Draft (6 cols) */}
+                <div className="border-b border-[#262936] p-4 lg:col-span-6 lg:border-b-0 lg:border-r">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#262936] pb-3">
                     <div>
-                      <div className="font-display tabular text-[1rem] font-extrabold text-[#FFFFFF]">
-                        Order #4821 · Alex Mercer
+                      <div className="font-display tabular text-[0.9375rem] font-extrabold text-[#FFFFFF]">
+                        Order {activeTicket.orderNumber} ·{" "}
+                        {activeTicket.customer}
                       </div>
                       <div className="text-[0.8125rem] text-[#B6ACA0]">
-                        @alex_plays99 · Chroma Vault Bundle
+                        {activeTicket.channelLine}
                       </div>
                     </div>
-                    <span className="tabular bg-[#C6F432] px-2.5 py-1 font-display text-[0.8125rem] font-extrabold text-[#16130F]">
-                      02:14 SLA
+                    <span className="tabular bg-[#C6F432] px-2.5 py-1 text-[0.75rem] font-extrabold text-[#16130F]">
+                      SLA {activeTicket.sla}
                     </span>
                   </div>
 
-                  {/* Stitched Inbound Row */}
-                  <div className="mt-4 border border-[#262936] bg-[#161821] p-3.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <DiscordIcon className="h-6 w-6" />
-                        <GmailIcon className="h-6 w-6" />
-                        <ShopifyIcon className="h-6 w-6" />
-                        <EbayIcon className="h-6 w-6" />
+                  <div className="mt-3.5 space-y-2.5">
+                    {/* Message 1 */}
+                    <div className="flex items-start gap-2.5 border border-[#262936] bg-[#161821] p-3">
+                      {renderPlatformIcon(
+                        activeTicket.inboundA.platform,
+                        "mt-0.5 h-6 w-6 shrink-0"
+                      )}
+                      <div className="min-w-0">
+                        <div className="text-[0.75rem] font-bold text-[#B6ACA0]">
+                          {activeTicket.inboundA.label}
+                        </div>
+                        <p className="mt-1 text-[0.875rem] leading-[1.45] text-[#F5EFE6]">
+                          {activeTicket.inboundA.text}
+                        </p>
                       </div>
-                      <span className="text-[0.75rem] font-bold text-[#FFE103]">
-                        Stitched into 1 thread
-                      </span>
                     </div>
-                    <p className="mt-3 text-[0.875rem] leading-[1.5] text-[#E5DFD5]">
-                      &ldquo;Paid on Shopify and opened a Discord ticket for
-                      #4821. Handle is @alex_plays99.&rdquo;
-                    </p>
+
+                    {/* Message 2 (Stitched Follow-up) */}
+                    <div className="flex items-start gap-2.5 border border-[#262936] bg-[#161821] p-3">
+                      {renderPlatformIcon(
+                        activeTicket.inboundB.platform,
+                        "mt-0.5 h-6 w-6 shrink-0"
+                      )}
+                      <div className="min-w-0">
+                        <div className="text-[0.75rem] font-bold text-[#FFE103]">
+                          {activeTicket.inboundB.label} · Auto-stitched
+                        </div>
+                        <p className="mt-1 text-[0.875rem] leading-[1.45] text-[#F5EFE6]">
+                          {activeTicket.inboundB.text}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Grounded AI Draft Reply */}
+                    <div className="border-2 border-[#C6F432] bg-[#161821] p-3">
+                      <div className="flex items-center justify-between gap-2 text-[0.75rem] font-extrabold">
+                        <span className="text-[#C6F432]">
+                          Grounded AI reply · {activeTicket.aiCommand}
+                        </span>
+                        <span className="text-[#B6ACA0]">Shift+A</span>
+                      </div>
+                      <p className="mt-1.5 text-[0.875rem] leading-[1.45] text-[#FFFFFF]">
+                        {activeTicket.aiReply}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Pane 3: Live Order & Buyer Context (3 cols) */}
+                <div className="flex flex-col justify-between p-4 lg:col-span-3">
+                  <div>
+                    <div className="border-b border-[#262936] pb-2.5 text-[0.8125rem] font-bold text-[#B6ACA0]">
+                      Order context
+                    </div>
+
+                    <div className="mt-3 space-y-3 text-[0.875rem]">
+                      <div>
+                        <div className="text-[0.75rem] text-[#B6ACA0]">
+                          Payment
+                        </div>
+                        <div className="font-display tabular font-extrabold text-[#FFFFFF]">
+                          {activeTicket.totalPaid}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[0.75rem] text-[#B6ACA0]">
+                          Fulfillment stage
+                        </div>
+                        <div className={`font-bold ${activeTicket.stageColor}`}>
+                          {activeTicket.stage}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[0.75rem] text-[#B6ACA0]">
+                          Item
+                        </div>
+                        <div className="font-bold text-[#F5EFE6]">
+                          {activeTicket.itemName}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[0.75rem] text-[#B6ACA0]">
+                          Verified handle
+                        </div>
+                        <div className="font-bold text-[#F5EFE6]">
+                          {activeTicket.handle}
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
-                  {/* Grounded AI Reply Bar */}
-                  <div className="mt-3 border-2 border-[#FFE103] bg-[#161821] p-3.5">
-                    <div className="flex items-center justify-between gap-2 text-[0.8125rem] font-bold">
-                      <span className="text-[#FFE103]">
-                        Grounded AI draft · /restock
-                      </span>
-                      <span className="text-[#B6ACA0]">Shift+A</span>
-                    </div>
-                    <p className="mt-1.5 text-[0.875rem] leading-[1.5] text-[#FFFFFF]">
-                      &ldquo;Hey Alex, #4821 is paid and @alex_plays99 is next
-                      in priority restock (~5m ETA).&rdquo;
-                    </p>
-                  </div>
-
-                  {/* Bottom Delivery Sync Strip */}
-                  <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-[#262936] pt-3 text-[0.8125rem] font-bold">
-                    <span className="text-[#B6ACA0]">
-                      Replies back to buyer&apos;s exact platform
-                    </span>
-                    <span className="text-[#C6F432]">✓ 4/4 synced</span>
+                  <div className="mt-5 border-t border-[#262936] pt-3 text-[0.75rem] font-bold text-[#C6F432]">
+                    ✓ Replies route back to buyer&apos;s app
                   </div>
                 </div>
               </div>
