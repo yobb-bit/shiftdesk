@@ -55,9 +55,9 @@ const PREVIEW_TICKETS: PreviewTicket[] = [
   {
     id: "4821",
     orderNumber: "#4821",
-    customer: "Alex Mercer",
+    customer: "Walter White",
     avatarUrl: "/avatars/alex.jpg",
-    handle: "@alex_plays99",
+    handle: "@walter_w99",
     time: "9:18 AM",
     sla: "02:14",
     channels: ["discord", "gmail", "shopify"],
@@ -71,11 +71,11 @@ const PREVIEW_TICKETS: PreviewTicket[] = [
     inboundB: {
       platform: "discord",
       label: "via Discord #ticket-904 · 9:18 AM",
-      text: "Opened a ticket here too for #4821. Roblox handle is @alex_plays99.",
+      text: "Opened a ticket here too for #4821. Roblox handle is @walter_w99.",
     },
     aiCommand: "/restock",
     aiReply:
-      "Hey Alex, merged your Gmail and Discord messages. Order #4821 ($64.00) is paid and @alex_plays99 is next in priority restock (~5m ETA).",
+      "Hey Walter, merged your Gmail and Discord messages. Order #4821 ($64.00) is paid and @walter_w99 is next in priority restock (~5m ETA).",
     deliveredTo: "Delivered to Discord & Gmail",
     totalPaid: "$64.00 Paid",
     itemName: "Chroma Vault Bundle",
@@ -85,27 +85,27 @@ const PREVIEW_TICKETS: PreviewTicket[] = [
   {
     id: "4824",
     orderNumber: "#4824",
-    customer: "Sarah Kim",
+    customer: "Kimberly Wexler",
     avatarUrl: "/avatars/sarah.jpg",
-    handle: "@sarah_k98",
+    handle: "@kim_wexler98",
     time: "9:27 AM",
     sla: "06:10",
     channels: ["shopify", "discord"],
     channelLine: "Shopify Chat & Discord",
-    previewSnippet: "Just confirming @sarah_k98 before...",
+    previewSnippet: "Just confirming @kim_wexler98 before...",
     inboundA: {
       platform: "shopify",
       label: "via Shopify Chat · 9:25 AM",
-      text: "I made a typo in my checkout username on #4824. Please use @sarah_k98.",
+      text: "I made a typo in my checkout username on #4824. Please use @kim_wexler98.",
     },
     inboundB: {
       platform: "discord",
       label: "via Discord #ticket-908 · 9:27 AM",
-      text: "Just confirming @sarah_k98 before you send my pass!",
+      text: "Just confirming @kim_wexler98 before you send my pass!",
     },
     aiCommand: "/status",
     aiReply:
-      "Updated order #4824 to @sarah_k98 before dispatch. Your Mythic Season Pass is queued and goes out in under 5 minutes.",
+      "Updated order #4824 to @kim_wexler98 before dispatch. Your Mythic Season Pass is queued and goes out in under 5 minutes.",
     deliveredTo: "Delivered to Shopify & Discord",
     totalPaid: "$49.00 Paid",
     itemName: "Mythic Season Pass",
@@ -115,9 +115,9 @@ const PREVIEW_TICKETS: PreviewTicket[] = [
   {
     id: "4809",
     orderNumber: "#4809",
-    customer: "Devon Brooks",
+    customer: "Jimmy McGill",
     avatarUrl: "/avatars/devon.jpg",
-    handle: "@devon_tx7",
+    handle: "@jimmy_mcgill7",
     time: "9:09 AM",
     sla: "Overdue",
     slaUrgent: true,
@@ -136,7 +136,7 @@ const PREVIEW_TICKETS: PreviewTicket[] = [
     },
     aiCommand: "/proof",
     aiReply:
-      "Hi Devon, our delivery ledger shows #4809 completed at 9:42 PM ET for @devon_tx7 (Proof #TR-9942). Confirm you are signed into that exact account.",
+      "Hi Jimmy, our delivery ledger shows #4809 completed at 9:42 PM ET for @jimmy_mcgill7 (Proof #TR-9942). Confirm you are signed into that exact account.",
     deliveredTo: "Delivered to eBay & Gmail",
     totalPaid: "$82.00 Paid",
     itemName: "Titan Collector Pack",
@@ -198,16 +198,16 @@ const MACRO_PROOFS: Record<
   restock: {
     command: "/restock",
     bubble:
-      "Hey Alex, #4821 is paid and @alex_plays99 is next in priority restock (~5m).",
-    discordOut: "Hey @alex_plays99, #4821 is next in priority restock (~5m).",
-    gmailOut: "Order #4821 is paid; @alex_plays99 is queued (~5m restock).",
-    shopifyOut: "#4821 paid. @alex_plays99 is locked in (~5m ETA).",
-    ebayOut: "Thanks Alex, order #4821 is paid and queued for dispatch (~5m).",
+      "Hey Walter, #4821 is paid and @walter_w99 is next in priority restock (~5m).",
+    discordOut: "Hey @walter_w99, #4821 is next in priority restock (~5m).",
+    gmailOut: "Order #4821 is paid; @walter_w99 is queued (~5m restock).",
+    shopifyOut: "#4821 paid. @walter_w99 is locked in (~5m ETA).",
+    ebayOut: "Thanks Walter, order #4821 is paid and queued for dispatch (~5m).",
   },
   status: {
     command: "/status",
     bubble:
-      "Hi Alex, your Chroma Vault Bundle (#4821) is in Priority Restock for @alex_plays99.",
+      "Hi Walter, your Chroma Vault Bundle (#4821) is in Priority Restock for @walter_w99.",
     discordOut: "#4821 Chroma Vault Bundle is in Priority Restock.",
     gmailOut: "Subject: Order #4821 status, Priority Restock active.",
     shopifyOut: "#4821 Chroma Vault Bundle queued (~5m ETA).",
@@ -216,11 +216,11 @@ const MACRO_PROOFS: Record<
   proof: {
     command: "/proof",
     bubble:
-      "Order #4821 delivered to @alex_plays99 at 9:42 PM ET (Proof #TR-9942).",
-    discordOut: "Delivered #4821 to @alex_plays99 at 9:42 PM ET (#TR-9942).",
+      "Order #4821 delivered to @walter_w99 at 9:42 PM ET (Proof #TR-9942).",
+    discordOut: "Delivered #4821 to @walter_w99 at 9:42 PM ET (#TR-9942).",
     gmailOut: "Delivery verified for #4821 at 9:42 PM ET (Proof #TR-9942).",
     shopifyOut: "#4821 completed at 9:42 PM ET (Proof #TR-9942).",
-    ebayOut: "Confirmed delivered to @alex_plays99 at 9:42 PM ET (#TR-9942).",
+    ebayOut: "Confirmed delivered to @walter_w99 at 9:42 PM ET (#TR-9942).",
   },
 };
 
@@ -1045,7 +1045,7 @@ export function LandingPage() {
                 Platform proof
               </h2>
               <span className="tabular text-[0.875rem] font-bold text-[var(--ink-secondary)]">
-                Order #4821 · @alex_plays99
+                Order #4821 · @walter_w99
               </span>
             </div>
 

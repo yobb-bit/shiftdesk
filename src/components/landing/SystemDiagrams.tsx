@@ -134,7 +134,7 @@ function StitchDiagram() {
 
         <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#262936] pt-3">
           <span className="truncate font-display text-[0.875rem] font-bold text-[#E5DFD5]">
-            @alex_plays99
+            @walter_w99
           </span>
           <span className="tabular text-[0.75rem] font-bold text-[#C6F432]">
             4 channels synced
