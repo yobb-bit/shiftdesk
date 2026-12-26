@@ -24,19 +24,32 @@ interface PreviewTicket {
   id: PreviewTicketId;
   orderNumber: string;
   customer: string;
+  initials: string;
+  avatarBg: string;
   handle: string;
+  time: string;
   sla: string;
   slaUrgent?: boolean;
   channels: ("discord" | "gmail" | "shopify" | "ebay")[];
   channelLine: string;
-  inboundA: { platform: "discord" | "gmail" | "shopify" | "ebay"; label: string; text: string };
-  inboundB: { platform: "discord" | "gmail" | "shopify" | "ebay"; label: string; text: string };
+  previewSnippet: string;
+  inboundA: {
+    platform: "discord" | "gmail" | "shopify" | "ebay";
+    label: string;
+    text: string;
+  };
+  inboundB: {
+    platform: "discord" | "gmail" | "shopify" | "ebay";
+    label: string;
+    text: string;
+  };
   aiCommand: string;
   aiReply: string;
+  deliveredTo: string;
   totalPaid: string;
   itemName: string;
   stage: string;
-  stageColor: string;
+  stageDot: string;
 }
 
 const PREVIEW_TICKETS: PreviewTicket[] = [
@@ -44,80 +57,95 @@ const PREVIEW_TICKETS: PreviewTicket[] = [
     id: "4821",
     orderNumber: "#4821",
     customer: "Alex Mercer",
+    initials: "AM",
+    avatarBg: "bg-[#5856D6]",
     handle: "@alex_plays99",
+    time: "9:18 AM",
     sla: "02:14",
     channels: ["discord", "gmail", "shopify"],
-    channelLine: "Discord + Gmail stitched",
+    channelLine: "Discord & Gmail",
+    previewSnippet: "Opened a ticket here too for #4821...",
     inboundA: {
       platform: "gmail",
-      label: "Gmail · 9:12 AM",
+      label: "via Gmail · 9:12 AM",
       text: "Paid $64 for #4821 about 10 mins ago, waiting on my claim link.",
     },
     inboundB: {
       platform: "discord",
-      label: "Discord #ticket-904 · 9:18 AM",
+      label: "via Discord #ticket-904 · 9:18 AM",
       text: "Opened a ticket here too for #4821. Roblox handle is @alex_plays99.",
     },
     aiCommand: "/restock",
     aiReply:
-      "Hey Alex, merged your Gmail and Discord ticket. Order #4821 ($64.00) is paid and @alex_plays99 is next in priority restock (~5m ETA).",
+      "Hey Alex, merged your Gmail and Discord messages. Order #4821 ($64.00) is paid and @alex_plays99 is next in priority restock (~5m ETA).",
+    deliveredTo: "Delivered to Discord & Gmail",
     totalPaid: "$64.00 Paid",
     itemName: "Chroma Vault Bundle",
     stage: "Priority restock",
-    stageColor: "text-[#FFE103]",
+    stageDot: "bg-[#FF9500]",
   },
   {
     id: "4824",
     orderNumber: "#4824",
     customer: "Sarah Kim",
+    initials: "SK",
+    avatarBg: "bg-[#34C759]",
     handle: "@sarah_k98",
+    time: "9:27 AM",
     sla: "06:10",
     channels: ["shopify", "discord"],
-    channelLine: "Shopify Chat + Discord",
+    channelLine: "Shopify Chat & Discord",
+    previewSnippet: "Just confirming @sarah_k98 before...",
     inboundA: {
       platform: "shopify",
-      label: "Shopify Chat · 9:25 AM",
+      label: "via Shopify Chat · 9:25 AM",
       text: "I made a typo in my checkout username on #4824. Please use @sarah_k98.",
     },
     inboundB: {
       platform: "discord",
-      label: "Discord #ticket-908 · 9:27 AM",
+      label: "via Discord #ticket-908 · 9:27 AM",
       text: "Just confirming @sarah_k98 before you send my pass!",
     },
     aiCommand: "/status",
     aiReply:
       "Updated order #4824 to @sarah_k98 before dispatch. Your Mythic Season Pass is queued and goes out in under 5 minutes.",
+    deliveredTo: "Delivered to Shopify & Discord",
     totalPaid: "$49.00 Paid",
     itemName: "Mythic Season Pass",
     stage: "Queued for trade",
-    stageColor: "text-[#C6F432]",
+    stageDot: "bg-[#34C759]",
   },
   {
     id: "4809",
     orderNumber: "#4809",
     customer: "Devon Brooks",
+    initials: "DB",
+    avatarBg: "bg-[#FF9500]",
     handle: "@devon_tx7",
+    time: "9:09 AM",
     sla: "Overdue",
     slaUrgent: true,
     channels: ["ebay", "gmail"],
-    channelLine: "eBay Message + Gmail",
+    channelLine: "eBay & Gmail",
+    previewSnippet: "Can you check which username...",
     inboundA: {
       platform: "ebay",
-      label: "eBay Messages · 9:04 AM",
+      label: "via eBay Messages · 9:04 AM",
       text: "Order #4809 shows delivered on eBay but I do not see it in my account yet.",
     },
     inboundB: {
       platform: "gmail",
-      label: "Gmail · 9:09 AM",
+      label: "via Gmail · 9:09 AM",
       text: "Can you check which username received trade #4809?",
     },
     aiCommand: "/proof",
     aiReply:
       "Hi Devon, our delivery ledger shows #4809 completed at 9:42 PM ET for @devon_tx7 (Proof #TR-9942). Confirm you are signed into that exact account.",
+    deliveredTo: "Delivered to eBay & Gmail",
     totalPaid: "$82.00 Paid",
     itemName: "Titan Collector Pack",
     stage: "Delivered · Proof logged",
-    stageColor: "text-[#18C8E6]",
+    stageDot: "bg-[#007AFF]",
   },
 ];
 
@@ -494,42 +522,78 @@ export function LandingPage() {
               </div>
             </div>
 
-            {/* Wide Obsidian 3-Pane ShiftDesk Product Window Rising From Bottom Fold */}
-            <div className="mx-auto mt-12 max-w-[1060px] overflow-hidden rounded-t-2xl border-x-[3px] border-t-[3px] border-[#16130F] bg-[#0D0E12] text-[#F5EFE6] shadow-[0_-8px_32px_rgba(22,19,15,0.12)]">
-              {/* Product Window Top Chrome */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#262936] bg-[#161821] px-4 py-3 sm:px-5">
+            {/* Wide Authentic Apple Messages-Style 3-Pane ShiftDesk Product Window */}
+            <div
+              className={`mx-auto mt-12 max-w-[1060px] overflow-hidden rounded-t-[20px] border-x border-t shadow-[0_24px_64px_rgba(22,19,15,0.14)] ${
+                theme === "dark"
+                  ? "border-[#38383A] bg-[#000000] text-[#FFFFFF]"
+                  : "border-[#D1D1D6] bg-[#FFFFFF] text-[#1C1C1E]"
+              }`}
+            >
+              {/* Authentic macOS Window Top Bar */}
+              <div
+                className={`flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 sm:px-5 ${
+                  theme === "dark"
+                    ? "border-[#2C2C2E] bg-[#1C1C1E]"
+                    : "border-[#E5E5EA] bg-[#F5F5F7]"
+                }`}
+              >
                 <div className="flex items-center gap-2.5">
-                  <div className="flex items-center gap-1.5" aria-hidden="true">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#D7552C]" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#FFE103]" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#C6F432]" />
+                  <div className="flex items-center gap-2" aria-hidden="true">
+                    <span className="h-3 w-3 rounded-full bg-[#FF5F57] ring-1 ring-black/10" />
+                    <span className="h-3 w-3 rounded-full bg-[#FEBC2E] ring-1 ring-black/10" />
+                    <span className="h-3 w-3 rounded-full bg-[#28C840] ring-1 ring-black/10" />
                   </div>
-                  <span className="ml-2 font-display text-[0.875rem] font-bold text-[#F5EFE6]">
-                    ShiftDesk · Unified Queue
+                  <span
+                    className={`ml-2 text-[0.875rem] font-semibold tracking-[-0.01em] ${
+                      theme === "dark" ? "text-[#F5F5F7]" : "text-[#1C1C1E]"
+                    }`}
+                  >
+                    ShiftDesk Messages
                   </span>
                 </div>
 
                 {/* Official 4-Platform App Strip */}
                 <div className="flex items-center gap-2">
-                  <span className="hidden text-[0.8125rem] font-medium text-[#B6ACA0] sm:inline">
-                    Connected channels
+                  <span
+                    className={`hidden text-[0.75rem] font-medium sm:inline ${
+                      theme === "dark" ? "text-[#98989D]" : "text-[#8E8E93]"
+                    }`}
+                  >
+                    Synced apps
                   </span>
-                  <DiscordIcon className="h-6 w-6" />
-                  <GmailIcon className="h-6 w-6" />
-                  <ShopifyIcon className="h-6 w-6" />
-                  <EbayIcon className="h-6 w-6" />
+                  <DiscordIcon className="h-6 w-6 rounded-md shadow-xs" />
+                  <GmailIcon className="h-6 w-6 rounded-md shadow-xs ring-1 ring-black/5" />
+                  <ShopifyIcon className="h-6 w-6 rounded-md shadow-xs ring-1 ring-black/5" />
+                  <EbayIcon className="h-6 w-6 rounded-md shadow-xs ring-1 ring-black/5" />
                 </div>
               </div>
 
-              {/* 3-Pane Product UI Showcase */}
+              {/* 3-Pane iPhone / macOS Messages Layout */}
               <div className="grid grid-cols-1 lg:grid-cols-12">
-                {/* Pane 1: Ticket Queue (3 cols) */}
-                <div className="border-b border-[#262936] p-3.5 lg:col-span-3 lg:border-b-0 lg:border-r">
-                  <div className="mb-2.5 flex items-center justify-between text-[0.8125rem] font-bold text-[#B6ACA0]">
-                    <span>Open queue</span>
-                    <span className="tabular text-[#C6F432]">3 active</span>
+                {/* Pane 1: Apple Messages Conversation List (3 cols) */}
+                <div
+                  className={`border-b p-3 lg:col-span-3 lg:border-b-0 lg:border-r ${
+                    theme === "dark"
+                      ? "border-[#2C2C2E] bg-[#1C1C1E]"
+                      : "border-[#E5E5EA] bg-[#F5F5F7]"
+                  }`}
+                >
+                  {/* iOS Search Pill */}
+                  <div
+                    className={`mb-3 flex items-center justify-between rounded-lg px-3 py-1.5 text-[0.8125rem] ${
+                      theme === "dark"
+                        ? "bg-[#2C2C2E] text-[#98989D]"
+                        : "bg-[#E5E5EA]/75 text-[#8E8E93]"
+                    }`}
+                  >
+                    <span>Search orders...</span>
+                    <span className="tabular text-[0.75rem] font-medium">
+                      3 open
+                    </span>
                   </div>
-                  <div className="space-y-2">
+
+                  <div className="space-y-1">
                     {PREVIEW_TICKETS.map((ticket) => {
                       const selected = ticket.id === activeTicket.id;
                       return (
@@ -537,42 +601,78 @@ export function LandingPage() {
                           key={ticket.id}
                           type="button"
                           onClick={() => setPreviewTicketId(ticket.id)}
-                          className={`w-full cursor-pointer border p-2.5 text-left transition-colors ${
+                          className={`flex w-full cursor-pointer items-start gap-2.5 rounded-xl p-2.5 text-left transition-colors ${
                             selected
-                              ? "border-[#16130F] bg-[#FFE103] text-[#16130F]"
-                              : "border-[#262936] bg-[#161821] text-[#E5DFD5] hover:border-[#4C536B]"
+                              ? theme === "dark"
+                                ? "bg-[#0A84FF] text-[#FFFFFF]"
+                                : "bg-[#007AFF] text-[#FFFFFF]"
+                              : theme === "dark"
+                                ? "bg-transparent text-[#FFFFFF] hover:bg-[#2C2C2E]"
+                                : "bg-transparent text-[#1C1C1E] hover:bg-[#E5E5EA]/65"
                           }`}
                         >
-                          <div className="flex items-center justify-between gap-2 text-[0.8125rem] font-extrabold">
-                            <span className="tabular truncate">
-                              {ticket.orderNumber} · {ticket.customer}
-                            </span>
-                            <span
-                              className={`tabular shrink-0 ${
+                          <span
+                            className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[0.75rem] font-bold text-white ${
+                              selected ? "bg-white/25" : ticket.avatarBg
+                            }`}
+                          >
+                            {ticket.initials}
+                          </span>
+
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-1.5">
+                              <span className="truncate text-[0.875rem] font-semibold leading-tight">
+                                {ticket.customer}
+                              </span>
+                              <span
+                                className={`tabular shrink-0 text-[0.75rem] ${
+                                  selected
+                                    ? "text-white/85"
+                                    : ticket.slaUrgent
+                                      ? "font-semibold text-[#FF3B30]"
+                                      : theme === "dark"
+                                        ? "text-[#98989D]"
+                                        : "text-[#8E8E93]"
+                                }`}
+                              >
+                                {ticket.time}
+                              </span>
+                            </div>
+
+                            <p
+                              className={`mt-0.5 truncate text-[0.75rem] leading-snug ${
                                 selected
-                                  ? "text-[#16130F]"
-                                  : ticket.slaUrgent
-                                    ? "text-[#D7552C]"
-                                    : "text-[#C6F432]"
+                                  ? "text-white/90"
+                                  : theme === "dark"
+                                    ? "text-[#98989D]"
+                                    : "text-[#6E6E73]"
                               }`}
                             >
-                              {ticket.sla}
-                            </span>
-                          </div>
-                          <div className="mt-2 flex items-center justify-between gap-2">
-                            <span
-                              className={`truncate text-[0.75rem] font-medium ${
-                                selected ? "text-[#16130F]" : "text-[#B6ACA0]"
-                              }`}
-                            >
-                              {ticket.channelLine}
-                            </span>
-                            <div className="flex shrink-0 items-center gap-1">
-                              {ticket.channels.map((ch) => (
-                                <span key={ch}>
-                                  {renderPlatformIcon(ch, "h-4 w-4")}
-                                </span>
-                              ))}
+                              {ticket.previewSnippet}
+                            </p>
+
+                            <div className="mt-1.5 flex items-center justify-between gap-1">
+                              <span
+                                className={`tabular text-[0.7rem] font-semibold ${
+                                  selected
+                                    ? "text-white/80"
+                                    : theme === "dark"
+                                      ? "text-[#98989D]"
+                                      : "text-[#8E8E93]"
+                                }`}
+                              >
+                                {ticket.orderNumber}
+                              </span>
+                              <div className="flex shrink-0 items-center gap-1">
+                                {ticket.channels.map((ch) => (
+                                  <span key={ch}>
+                                    {renderPlatformIcon(
+                                      ch,
+                                      "h-4 w-4 rounded-sm"
+                                    )}
+                                  </span>
+                                ))}
+                              </div>
                             </div>
                           </div>
                         </button>
@@ -581,116 +681,269 @@ export function LandingPage() {
                   </div>
                 </div>
 
-                {/* Pane 2: Stitched Multi-Platform Thread + Grounded AI Draft (6 cols) */}
-                <div className="border-b border-[#262936] p-4 lg:col-span-6 lg:border-b-0 lg:border-r">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#262936] pb-3">
-                    <div>
-                      <div className="font-display tabular text-[0.9375rem] font-extrabold text-[#FFFFFF]">
-                        Order {activeTicket.orderNumber} ·{" "}
-                        {activeTicket.customer}
-                      </div>
-                      <div className="text-[0.8125rem] text-[#B6ACA0]">
-                        {activeTicket.channelLine}
+                {/* Pane 2: iPhone iMessage Chat Canvas (6 cols) */}
+                <div
+                  className={`flex flex-col justify-between border-b lg:col-span-6 lg:border-b-0 lg:border-r ${
+                    theme === "dark"
+                      ? "border-[#2C2C2E] bg-[#000000]"
+                      : "border-[#E5E5EA] bg-[#FFFFFF]"
+                  }`}
+                >
+                  {/* Contact Header Bar */}
+                  <div
+                    className={`flex items-center justify-between gap-3 border-b px-5 py-3 ${
+                      theme === "dark"
+                        ? "border-[#2C2C2E] bg-[#1C1C1E]/60"
+                        : "border-[#E5E5EA] bg-[#F5F5F7]/50"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[0.75rem] font-bold text-white ${activeTicket.avatarBg}`}
+                      >
+                        {activeTicket.initials}
+                      </span>
+                      <div>
+                        <div className="text-[0.9375rem] font-semibold leading-tight">
+                          {activeTicket.customer}
+                        </div>
+                        <div
+                          className={`text-[0.75rem] ${
+                            theme === "dark"
+                              ? "text-[#98989D]"
+                              : "text-[#8E8E93]"
+                          }`}
+                        >
+                          Order {activeTicket.orderNumber} ·{" "}
+                          {activeTicket.channelLine}
+                        </div>
                       </div>
                     </div>
-                    <span className="tabular bg-[#C6F432] px-2.5 py-1 text-[0.75rem] font-extrabold text-[#16130F]">
+
+                    <span
+                      className={`tabular rounded-full px-2.5 py-0.5 text-[0.75rem] font-semibold ${
+                        activeTicket.slaUrgent
+                          ? "bg-[#FF3B30]/15 text-[#FF3B30]"
+                          : theme === "dark"
+                            ? "bg-[#30D158]/20 text-[#30D158]"
+                            : "bg-[#34C759]/15 text-[#1E8E3E]"
+                      }`}
+                    >
                       SLA {activeTicket.sla}
                     </span>
                   </div>
 
-                  <div className="mt-3.5 space-y-2.5">
-                    {/* Message 1 */}
-                    <div className="flex items-start gap-2.5 border border-[#262936] bg-[#161821] p-3">
-                      {renderPlatformIcon(
-                        activeTicket.inboundA.platform,
-                        "mt-0.5 h-6 w-6 shrink-0"
-                      )}
-                      <div className="min-w-0">
-                        <div className="text-[0.75rem] font-bold text-[#B6ACA0]">
+                  {/* Authentic iMessage Bubbles Area */}
+                  <div className="flex-1 space-y-3.5 px-5 py-4">
+                    <div
+                      className={`text-center text-[0.7rem] font-medium ${
+                        theme === "dark" ? "text-[#98989D]" : "text-[#8E8E93]"
+                      }`}
+                    >
+                      Today · {activeTicket.channelLine} stitched
+                    </div>
+
+                    {/* Incoming Bubble 1 (Left, iOS Gray) */}
+                    <div className="flex flex-col items-start">
+                      <div className="mb-1 flex items-center gap-1.5 pl-1">
+                        {renderPlatformIcon(
+                          activeTicket.inboundA.platform,
+                          "h-4 w-4 rounded-sm"
+                        )}
+                        <span
+                          className={`text-[0.7rem] font-medium ${
+                            theme === "dark"
+                              ? "text-[#98989D]"
+                              : "text-[#8E8E93]"
+                          }`}
+                        >
                           {activeTicket.inboundA.label}
-                        </div>
-                        <p className="mt-1 text-[0.875rem] leading-[1.45] text-[#F5EFE6]">
-                          {activeTicket.inboundA.text}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Message 2 (Stitched Follow-up) */}
-                    <div className="flex items-start gap-2.5 border border-[#262936] bg-[#161821] p-3">
-                      {renderPlatformIcon(
-                        activeTicket.inboundB.platform,
-                        "mt-0.5 h-6 w-6 shrink-0"
-                      )}
-                      <div className="min-w-0">
-                        <div className="text-[0.75rem] font-bold text-[#FFE103]">
-                          {activeTicket.inboundB.label} · Auto-stitched
-                        </div>
-                        <p className="mt-1 text-[0.875rem] leading-[1.45] text-[#F5EFE6]">
-                          {activeTicket.inboundB.text}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Grounded AI Draft Reply */}
-                    <div className="border-2 border-[#C6F432] bg-[#161821] p-3">
-                      <div className="flex items-center justify-between gap-2 text-[0.75rem] font-extrabold">
-                        <span className="text-[#C6F432]">
-                          Grounded AI reply · {activeTicket.aiCommand}
                         </span>
-                        <span className="text-[#B6ACA0]">Shift+A</span>
                       </div>
-                      <p className="mt-1.5 text-[0.875rem] leading-[1.45] text-[#FFFFFF]">
+                      <div
+                        className={`max-w-[84%] rounded-[18px] rounded-bl-[5px] px-3.5 py-2.5 text-[0.875rem] leading-[1.42] ${
+                          theme === "dark"
+                            ? "bg-[#2C2C2E] text-[#FFFFFF]"
+                            : "bg-[#E9E9EB] text-[#1C1C1E]"
+                        }`}
+                      >
+                        {activeTicket.inboundA.text}
+                      </div>
+                    </div>
+
+                    {/* Incoming Bubble 2 (Left, iOS Gray) */}
+                    <div className="flex flex-col items-start">
+                      <div className="mb-1 flex items-center gap-1.5 pl-1">
+                        {renderPlatformIcon(
+                          activeTicket.inboundB.platform,
+                          "h-4 w-4 rounded-sm"
+                        )}
+                        <span
+                          className={`text-[0.7rem] font-medium ${
+                            theme === "dark"
+                              ? "text-[#98989D]"
+                              : "text-[#8E8E93]"
+                          }`}
+                        >
+                          {activeTicket.inboundB.label}
+                        </span>
+                      </div>
+                      <div
+                        className={`max-w-[84%] rounded-[18px] rounded-bl-[5px] px-3.5 py-2.5 text-[0.875rem] leading-[1.42] ${
+                          theme === "dark"
+                            ? "bg-[#2C2C2E] text-[#FFFFFF]"
+                            : "bg-[#E9E9EB] text-[#1C1C1E]"
+                        }`}
+                      >
+                        {activeTicket.inboundB.text}
+                      </div>
+                    </div>
+
+                    {/* Outgoing ShiftDesk Reply Bubble (Right, Authentic iMessage Blue) */}
+                    <div className="flex flex-col items-end pt-1">
+                      <div
+                        className={`max-w-[86%] rounded-[18px] rounded-br-[5px] px-3.5 py-2.5 text-[0.875rem] leading-[1.42] text-[#FFFFFF] ${
+                          theme === "dark" ? "bg-[#0A84FF]" : "bg-[#007AFF]"
+                        }`}
+                      >
                         {activeTicket.aiReply}
-                      </p>
+                      </div>
+                      <span
+                        className={`mt-1 pr-1 text-[0.7rem] font-medium ${
+                          theme === "dark" ? "text-[#98989D]" : "text-[#8E8E93]"
+                        }`}
+                      >
+                        {activeTicket.deliveredTo} · AI {activeTicket.aiCommand}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Authentic iPhone Messages Pill Input Bar */}
+                  <div
+                    className={`border-t px-4 py-3 ${
+                      theme === "dark"
+                        ? "border-[#2C2C2E] bg-[#1C1C1E]/50"
+                        : "border-[#E5E5EA] bg-[#F5F5F7]/40"
+                    }`}
+                  >
+                    <div
+                      className={`flex items-center justify-between gap-2 rounded-full border py-1.5 pl-4 pr-1.5 text-[0.8125rem] ${
+                        theme === "dark"
+                          ? "border-[#38383A] bg-[#1C1C1E] text-[#98989D]"
+                          : "border-[#D1D1D6] bg-[#FFFFFF] text-[#8E8E93]"
+                      }`}
+                    >
+                      <span className="truncate">
+                        Message · Reply via {activeTicket.channelLine} or type{" "}
+                        {activeTicket.aiCommand}
+                      </span>
+                      <span
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[0.875rem] font-bold text-white ${
+                          theme === "dark" ? "bg-[#0A84FF]" : "bg-[#007AFF]"
+                        }`}
+                        aria-hidden="true"
+                      >
+                        ↑
+                      </span>
                     </div>
                   </div>
                 </div>
 
-                {/* Pane 3: Live Order & Buyer Context (3 cols) */}
-                <div className="flex flex-col justify-between p-4 lg:col-span-3">
+                {/* Pane 3: Clean iOS Grouped Order Inspector (3 cols) */}
+                <div
+                  className={`flex flex-col justify-between p-4 lg:col-span-3 ${
+                    theme === "dark" ? "bg-[#1C1C1E]" : "bg-[#F5F5F7]"
+                  }`}
+                >
                   <div>
-                    <div className="border-b border-[#262936] pb-2.5 text-[0.8125rem] font-bold text-[#B6ACA0]">
-                      Order context
+                    <div
+                      className={`mb-3 text-[0.75rem] font-semibold uppercase tracking-[0.04em] ${
+                        theme === "dark" ? "text-[#98989D]" : "text-[#8E8E93]"
+                      }`}
+                    >
+                      Order details
                     </div>
 
-                    <div className="mt-3 space-y-3 text-[0.875rem]">
-                      <div>
-                        <div className="text-[0.75rem] text-[#B6ACA0]">
+                    <div
+                      className={`divide-y rounded-xl border ${
+                        theme === "dark"
+                          ? "divide-[#38383A] border-[#38383A] bg-[#2C2C2E]"
+                          : "divide-[#E5E5EA] border-[#E5E5EA] bg-[#FFFFFF]"
+                      }`}
+                    >
+                      <div className="px-3 py-2.5">
+                        <div
+                          className={`text-[0.7rem] font-medium ${
+                            theme === "dark"
+                              ? "text-[#98989D]"
+                              : "text-[#8E8E93]"
+                          }`}
+                        >
                           Payment
                         </div>
-                        <div className="font-display tabular font-extrabold text-[#FFFFFF]">
+                        <div className="mt-0.5 tabular text-[0.875rem] font-semibold">
                           {activeTicket.totalPaid}
                         </div>
                       </div>
-                      <div>
-                        <div className="text-[0.75rem] text-[#B6ACA0]">
-                          Fulfillment stage
+
+                      <div className="px-3 py-2.5">
+                        <div
+                          className={`text-[0.7rem] font-medium ${
+                            theme === "dark"
+                              ? "text-[#98989D]"
+                              : "text-[#8E8E93]"
+                          }`}
+                        >
+                          Fulfillment
                         </div>
-                        <div className={`font-bold ${activeTicket.stageColor}`}>
-                          {activeTicket.stage}
+                        <div className="mt-0.5 flex items-center gap-1.5 text-[0.875rem] font-semibold">
+                          <span
+                            className={`h-2 w-2 rounded-full ${activeTicket.stageDot}`}
+                            aria-hidden="true"
+                          />
+                          <span>{activeTicket.stage}</span>
                         </div>
                       </div>
-                      <div>
-                        <div className="text-[0.75rem] text-[#B6ACA0]">
+
+                      <div className="px-3 py-2.5">
+                        <div
+                          className={`text-[0.7rem] font-medium ${
+                            theme === "dark"
+                              ? "text-[#98989D]"
+                              : "text-[#8E8E93]"
+                          }`}
+                        >
                           Item
                         </div>
-                        <div className="font-bold text-[#F5EFE6]">
+                        <div className="mt-0.5 text-[0.875rem] font-semibold">
                           {activeTicket.itemName}
                         </div>
                       </div>
-                      <div>
-                        <div className="text-[0.75rem] text-[#B6ACA0]">
-                          Verified handle
+
+                      <div className="px-3 py-2.5">
+                        <div
+                          className={`text-[0.7rem] font-medium ${
+                            theme === "dark"
+                              ? "text-[#98989D]"
+                              : "text-[#8E8E93]"
+                          }`}
+                        >
+                          Buyer handle
                         </div>
-                        <div className="font-bold text-[#F5EFE6]">
+                        <div className="mt-0.5 text-[0.875rem] font-semibold">
                           {activeTicket.handle}
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  <div className="mt-5 border-t border-[#262936] pt-3 text-[0.75rem] font-bold text-[#C6F432]">
-                    ✓ Replies route back to buyer&apos;s app
+                  <div
+                    className={`mt-4 flex items-center gap-1.5 text-[0.75rem] font-medium ${
+                      theme === "dark" ? "text-[#30D158]" : "text-[#1E8E3E]"
+                    }`}
+                  >
+                    <span>✓</span>
+                    <span>Routes back to buyer&apos;s app</span>
                   </div>
                 </div>
               </div>
