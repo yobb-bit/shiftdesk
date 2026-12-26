@@ -24,8 +24,7 @@ interface PreviewTicket {
   id: PreviewTicketId;
   orderNumber: string;
   customer: string;
-  initials: string;
-  avatarBg: string;
+  avatarUrl: string;
   handle: string;
   time: string;
   sla: string;
@@ -57,8 +56,7 @@ const PREVIEW_TICKETS: PreviewTicket[] = [
     id: "4821",
     orderNumber: "#4821",
     customer: "Alex Mercer",
-    initials: "AM",
-    avatarBg: "bg-[#5856D6]",
+    avatarUrl: "/avatars/alex.jpg",
     handle: "@alex_plays99",
     time: "9:18 AM",
     sla: "02:14",
@@ -88,8 +86,7 @@ const PREVIEW_TICKETS: PreviewTicket[] = [
     id: "4824",
     orderNumber: "#4824",
     customer: "Sarah Kim",
-    initials: "SK",
-    avatarBg: "bg-[#34C759]",
+    avatarUrl: "/avatars/sarah.jpg",
     handle: "@sarah_k98",
     time: "9:27 AM",
     sla: "06:10",
@@ -119,8 +116,7 @@ const PREVIEW_TICKETS: PreviewTicket[] = [
     id: "4809",
     orderNumber: "#4809",
     customer: "Devon Brooks",
-    initials: "DB",
-    avatarBg: "bg-[#FF9500]",
+    avatarUrl: "/avatars/devon.jpg",
     handle: "@devon_tx7",
     time: "9:09 AM",
     sla: "Overdue",
@@ -611,13 +607,17 @@ export function LandingPage() {
                                 : "bg-transparent text-[#1C1C1E] hover:bg-[#E5E5EA]/65"
                           }`}
                         >
-                          <span
-                            className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[0.75rem] font-bold text-white ${
-                              selected ? "bg-white/25" : ticket.avatarBg
+                          <img
+                            src={ticket.avatarUrl}
+                            alt={ticket.customer}
+                            width={36}
+                            height={36}
+                            className={`mt-0.5 h-9 w-9 shrink-0 rounded-full object-cover ${
+                              selected
+                                ? "ring-2 ring-white/60"
+                                : "ring-1 ring-black/10"
                             }`}
-                          >
-                            {ticket.initials}
-                          </span>
+                          />
 
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center justify-between gap-1.5">
@@ -698,11 +698,13 @@ export function LandingPage() {
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
-                      <span
-                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[0.75rem] font-bold text-white ${activeTicket.avatarBg}`}
-                      >
-                        {activeTicket.initials}
-                      </span>
+                      <img
+                        src={activeTicket.avatarUrl}
+                        alt={activeTicket.customer}
+                        width={34}
+                        height={34}
+                        className="h-[34px] w-[34px] shrink-0 rounded-full object-cover ring-1 ring-black/10"
+                      />
                       <div>
                         <div className="text-[0.9375rem] font-semibold leading-tight">
                           {activeTicket.customer}
